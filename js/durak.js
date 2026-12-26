@@ -150,7 +150,7 @@ function DurakEkrani({ iz: rayda, hatIz, $, esc, ekr, boya, sigdir, Motor, kucul
   function favCiz() { $('favlar').innerHTML = fav.map(k => duraklar.find(d => d.key === k)).filter(Boolean).map(d => `<button data-k="${d.key}" aria-pressed="${sec?.key === d.key}">${esc(d.ad)}<small>${esc(d.tur)}</small></button>`).join(''); const v = fav.includes(sec.key); $('yildiz').setAttribute('aria-pressed', v); $('yildiz').setAttribute('aria-label', v ? 'Favorilerden çıkar' : 'Favorilere ekle'); }
   function durakSec(d) {
     sec = d; arac.clear(); el.forEach(e => e.remove()); el.clear(); suz = null; sonCek = 0; sonIyi = 0; hata = false; veri = false; yaz('durak', d.key); if (mod === 'canli') mod = '';
-    $('durakAd').textContent = d.ad; $('durakAlt').textContent = d.alt; $('widgetBag').href = 'widget/?durak=' + encodeURIComponent(d.kod || d.mod + ':' + d.ad) + '&ad=' + encodeURIComponent(d.ad); $('q').value = ''; $('qliste').hidden = true; araAc(false); favCiz();
+    $('durakAd').textContent = d.ad; $('durakAlt').textContent = d.alt; $('q').value = ''; $('qliste').hidden = true; araAc(false); favCiz();
     if (!acik) return; if (d.kod) cek(); else tarife(Date.now() / 1000);
     ilerle(d.kod ? simdi() : Date.now() / 1000, 1); kartlar(simdi()); cerceve(); if (d.kod) ilkCerceve = true;
   }

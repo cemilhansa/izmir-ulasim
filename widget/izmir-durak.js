@@ -1,9 +1,8 @@
 // İzmir Durak: durağına gelen araçların geri sayımı, iPhone widget'ı (Scriptable uygulaması için).
-// Ayar (widget'ı düzenle > Parameter):  durak; hatlar; yürüyüş dakikası
-//   40025               bütün hatlar
-//   40025; 304, 104; 5  yalnız 304 ve 104, durağa 5 dakika yürüyüş
-//   M:Konak             metro (T: tramvay, I: İZBAN, V: vapur), tarifeye göre
-// Parametre boşsa betiği uygulamada çalıştırıp seçtiğin durak gösterilir.
+// Widget'a dokun, açılan listeden durağı seç; widget kendisi değişir. Kodu ya da ayarı yeniden yapıştırmak gerekmez.
+// Birden çok widget'ta ayrı duraklar için her birinin Parameter alanına farklı bir ad yaz (ev, iş gibi).
+// Parameter'a hazır durak da yazılabilir: "40025", "40025; 304, 104; 5" (durak; hatlar; yürüyüş dk) ya da "M:Konak"
+// (M metro, T tramvay, I İZBAN, V vapur). Widget'a dokunup başka durak seçilirse seçim öne geçer.
 const SITE = 'https://cemilhansa.github.io/izmir-ulasim/';
 const CANLI = 'https://acikveriwapi.izmir.bel.tr/AcikVeriEshot/Araclar/DuragaYaklasanOtobusler?durakKodu=';
 const HV = 4.64, HIZLI = 6.95; // m/sn: ölçülen medyan otobüs hızı ve "çık" önerisi için temkinli hız
@@ -27,9 +26,18 @@ const saat = t => { const d = new Date(t + 108e5); return String(d.getUTCHours()
 const ad_ = h => RAY[h]?.[0] || h, renk = h => new Color(RAY[h]?.[1] || RENK[[...String(h)].reduce((a, c) => a * 7 + c.charCodeAt(0), 0) % RENK.length]);
 
 function ayarOku(p) {
-  const [durak, hat = '', yuru = ''] = String(p || '').split(';').map(x => x.trim()); if (!durak) return null;
+  const [durak, hat = '', yuru = ''] = String(p || '').split(';').map(x => x.trim()); if (!/^(\d+|[MTIV]:.+)$/.test(durak)) return null;
   return { durak, hatlar: hat.split(',').map(x => x.trim().toLocaleUpperCase('tr')).filter(Boolean), yuru: Math.max(0, Math.min(60, parseInt(yuru, 10) || 0)) };
 }
+
+// Her widget'ın "yeri" Parameter yazısıdır (boşsa ''). Uygulamada seçilen durak o yere kaydedilir.
+const yerler = () => oku('yerler') || {};
+const yerAyar = yer => { const k = yerler()[yer] || (yer === '' && oku('secili')); return k ? { ...ayarOku(k.p), ad: k.ad, p: k.p } : ayarOku(yer); };
+function yerKaydet(yer, d) {
+  kaydet('yerler', { ...yerler(), [yer]: { ad: d.ad, p: d.p } });
+  kaydet('gecmis', [{ ad: d.ad, p: d.p, alt: d.alt }, ...(oku('gecmis') || []).filter(x => ayarOku(x.p)?.durak !== ayarOku(d.p).durak)].slice(0, 10));
+}
+const calistir = yer => { const u = URLScheme.forRunningScript(); return u + (u.includes('?') ? '&' : '?') + 'yer=' + encodeURIComponent('.' + yer); }; // baştaki nokta: boş yer de taşınsın
 
 /* gelenler: { hat, yon, t (varış, ms), cik (en geç çıkış, ms), alt } ; t yoksa araç ilk durakta bekliyor */
 async function otobus(ayar) {
@@ -73,8 +81,8 @@ function kalan(k, x, f, gen, sag = true) {
 const dipYazi = r => (r.tarife ? 'Tarifeye göre' : r.eski ? 'Bağlantı yok, ' + saat(r.ne) + ' verisi' : saat(r.ne) + ' verisi');
 const bosYazi = r => r.hata || (r.tarife ? 'Yaklaşan sefer yok' : 'Yaklaşan otobüs yok');
 
-function ciz(r, aile, ayar) {
-  const w = new ListWidget(); w.url = SITE + '?durak=' + encodeURIComponent(ayar.durak);
+function ciz(r, aile, yer) {
+  const w = new ListWidget(); w.url = calistir(yer);
   const ilk = r.l.find(x => x.t); w.refreshAfterDate = new Date(Date.now() + (r.hata ? 3 : 5) * 6e4);
   if (aile === 'accessoryInline') { w.addText(r.l.filter(x => x.t).slice(0, 2).map(x => ad_(x.hat) + ' ' + saat(x.t)).join(' · ') || bosYazi(r)); return w; }
   if (aile === 'accessoryCircular') {
@@ -109,34 +117,67 @@ function ciz(r, aile, ayar) {
   return w;
 }
 
-/* uygulama içinde: durak seç, önizle */
+/* uygulama içinde: durak değiştir */
+async function liste(satirlar) {
+  let sec = null; const t = new UITable(); t.showSeparators = true;
+  for (const x of satirlar) {
+    const r = new UITableRow(), c = r.addText(x.ad, x.alt || undefined); r.height = x.alt ? 58 : 48; r.isHeader = !!x.baslik;
+    c.titleFont = x.baslik ? Font.boldSystemFont(x.alt ? 20 : 14) : Font.mediumSystemFont(17); c.titleColor = x.baslik && !x.alt ? soluk : x.dugme ? vurgu : yazi; c.subtitleFont = Font.systemFont(13); c.subtitleColor = soluk;
+    if (!x.baslik) { r.dismissOnSelect = true; r.onSelect = () => { sec = x; }; } t.addRow(r);
+  }
+  await t.present(); return sec;
+}
+const uyar = async (b, m) => { const a = new Alert(); a.title = b; a.message = m; a.addAction('Tamam'); await a.presentAlert(); };
 async function durakAra() {
   const a = new Alert(); a.title = 'Durak ara'; a.message = 'Durağın adını ya da tabeladaki numarasını yaz.'; a.addTextField('Konak ya da 40025'); a.addAction('Ara'); a.addCancelAction('Vazgeç');
   if (await a.presentAlert() < 0) return null; const q = kucult(a.textFieldValue(0).trim()); if (!q) return null;
-  const [O, D] = await Promise.all([veri('otobus'), veri('sefer')]), gor = new Set(), hepsi = [...D.stops.map(s => ({ k: s[3] + ':' + s[0], ad: s[0], alt: TUR[s[3]] })).filter(x => !gor.has(x.k) && gor.add(x.k)), ...O.durak.map(d => ({ k: String(d[0]), ad: d[1], alt: `Otobüs durağı ${d[0]}, ${O.ilce[d[4]]}` }))];
-  const w = q.split(/\s+/), puan = x => (x.k === q ? 0 : 4) + (kucult(x.ad).startsWith(q) ? 0 : 1), l = hepsi.filter(x => w.every(y => kucult(x.ad + ' ' + x.alt).includes(y))).sort((x, y) => puan(x) - puan(y)).slice(0, 40);
-  if (!l.length) { const b = new Alert(); b.title = 'Durak bulunamadı'; b.message = 'Adı kısaltarak ya da durak numarasıyla dene.'; b.addAction('Tamam'); await b.presentAlert(); return durakAra(); }
-  let sec = null; const t = new UITable(); for (const x of l) { const r = new UITableRow(); r.addText(x.ad, x.alt); r.height = 56; r.dismissOnSelect = true; r.onSelect = () => { sec = x; }; t.addRow(r); } await t.present(); return sec;
+  let O, D; try { [O, D] = await Promise.all([veri('otobus'), veri('sefer')]); } catch { await uyar('Duraklar yüklenemedi', 'İnternet bağlantını kontrol edip yeniden dene.'); return null; }
+  const gor = new Set(), hepsi = [...D.stops.map(s => ({ p: s[3] + ':' + s[0], ad: s[0], alt: TUR[s[3]] })).filter(x => !gor.has(x.p) && gor.add(x.p)), ...O.durak.map(d => ({ p: String(d[0]), ad: d[1], alt: `Otobüs durağı ${d[0]}, ${O.ilce[d[4]]}` }))];
+  const w = q.split(/\s+/), puan = x => (x.p === q ? 0 : 4) + (kucult(x.ad).startsWith(q) ? 0 : 1), l = hepsi.filter(x => w.every(y => kucult(x.ad + ' ' + x.alt).includes(y))).sort((x, y) => puan(x) - puan(y)).slice(0, 40);
+  if (!l.length) { await uyar('Durak bulunamadı', 'Adı kısaltarak ya da durak numarasıyla dene.'); return durakAra(); }
+  return liste(l);
 }
-async function menu() {
+async function hatAyari(d) {
+  const o = ayarOku(d.p), b = new Alert(); b.title = d.ad; b.message = 'Hatları virgülle ayır. Hepsini görmek için boş bırak.'; b.addTextField('Hatlar: 304, 104', o.hatlar.join(', ')); b.addTextField('Durağa yürüyüş (dk)', o.yuru ? String(o.yuru) : ''); b.addAction('Kaydet'); b.addCancelAction('Vazgeç');
+  if (await b.presentAlert() !== 0) return null; const h = b.textFieldValue(0).replace(/;/g, ',').trim(), y = parseInt(b.textFieldValue(1), 10) || 0;
+  return { ...d, p: o.durak + (h || y ? '; ' + h : '') + (y ? '; ' + y : '') };
+}
+// kodun yeni sürümünü siteden indirip bu dosyanın yerine yazar
+async function guncelle() {
+  try {
+    const r = new Request(SITE + 'widget/izmir-durak.js'); r.timeoutInterval = 20; const yeni = await r.loadString();
+    if (r.response.statusCode !== 200 || !yeni.startsWith('// İzmir Durak:') || !yeni.trimEnd().endsWith('// SON')) throw new Error('eksik dosya');
+    const yol = module.filename, f = /Mobile Documents/.test(yol) ? FileManager.iCloud() : fm, eski = f.readString(yol), ust = eski.match(/^\/\/ Variables used by Scriptable[^\n]*\n\/\/[^\n]*\n\/\/[^\n]*\n/)?.[0] || '';
+    if (eski.slice(ust.length).trim() === yeni.trim()) return uyar('Güncel', 'Kodun son sürümünü kullanıyorsun.');
+    f.writeString(yol, ust + yeni); await uyar('Güncellendi', 'Yeni kod bir sonraki açılışta çalışır. Seçtiğin duraklar duruyor.');
+  } catch { await uyar('Güncellenemedi', 'Bağlantını kontrol edip yeniden dene. Eski kod çalışmaya devam ediyor.'); }
+}
+// durak değiştiyse true döner
+async function ekran(yer) {
   while (true) {
-    const e = oku('secili'), a = new Alert(); a.title = 'İzmir Durak'; a.message = e ? `Seçili durak: ${e.ad}\nParametre: ${e.p}` : 'Önce durağını seç.';
-    a.addAction('Durak seç'); if (e) for (const x of ['Hat ve yürüyüş ayarla', 'Küçük önizleme', 'Orta önizleme', 'Büyük önizleme', 'Kilit ekranı önizlemesi', 'Parametreyi kopyala']) a.addAction(x); a.addCancelAction('Kapat');
-    const i = await a.presentSheet(); if (i < 0) return;
-    if (i === 0) { const s = await durakAra(); if (s) kaydet('secili', { ad: s.ad, p: s.k }); continue; }
-    const ayar = ayarOku(e.p);
-    if (i === 1) { const b = new Alert(); b.title = e.ad; b.message = 'Hatları virgülle ayır. Hepsini görmek için boş bırak.'; b.addTextField('Hatlar: 304, 104', ayar.hatlar.join(', ')); b.addTextField('Durağa yürüyüş (dk)', ayar.yuru ? String(ayar.yuru) : ''); b.addAction('Kaydet'); b.addCancelAction('Vazgeç');
-      if (await b.presentAlert() === 0) { const h = b.textFieldValue(0).replace(/;/g, ',').trim(), y = parseInt(b.textFieldValue(1), 10) || 0; kaydet('secili', { ad: e.ad, p: ayar.durak + (h || y ? '; ' + h : '') + (y ? '; ' + y : '') }); } continue; }
-    if (i === 6) { Pasteboard.copyString(e.p); continue; }
-    const aile = ['small', 'medium', 'large', 'accessoryRectangular'][i - 2], w = ciz(await topla(ayar), aile, ayar);
-    await (i === 2 ? w.presentSmall() : i === 3 ? w.presentMedium() : i === 4 ? w.presentLarge() : w.presentAccessoryRectangular());
+    const e = yerAyar(yer); if (e && !e.ad) { const k = (await veri('otobus').catch(() => null))?.durak.find(x => String(x[0]) === e.durak); e.ad = e.durak[1] === ':' ? e.durak.slice(2) : k ? k[1] : 'Durak ' + e.durak; e.p = yer; }
+    const son = (oku('gecmis') || []).filter(x => ayarOku(x.p)?.durak !== e?.durak);
+    const s = await liste([e ? { baslik: 1, ad: e.ad, alt: 'Widget şu an bu durağı gösteriyor' } : { baslik: 1, ad: 'Durağını seç', alt: 'Widget seçtiğin durağı gösterecek' },
+      { ad: 'Başka durak ara', dugme: 'ara' }, ...(e ? [{ ad: 'Canlı ekranı aç', dugme: 'canli' }] : []),
+      ...(son.length ? [{ baslik: 1, ad: 'Son duraklar' }, ...son] : []),
+      { baslik: 1, ad: 'Ayarlar' }, ...(e ? [{ ad: 'Hat seç, yürüyüş süresi yaz', dugme: 'hat' }] : []), { ad: 'Kodu güncelle', dugme: 'guncelle' }]);
+    if (!s) return false;
+    if (s.dugme === 'canli') { Safari.open(SITE + '?durak=' + encodeURIComponent(e.durak)); return false; }
+    if (s.dugme === 'guncelle') { await guncelle(); return false; }
+    const yeni = s.dugme === 'ara' ? await durakAra() : s.dugme === 'hat' ? await hatAyari(e) : s;
+    if (yeni) { if (e) yerKaydet(yer, e); yerKaydet(yer, yeni); return true; } // önceki durak da "Son duraklar"da kalsın
   }
 }
 
 if (config.runsInWidget || config.runsInAccessoryWidget) {
-  const ayar = ayarOku(args.widgetParameter) || ayarOku(oku('secili')?.p); let w;
-  if (ayar) w = ciz(await topla(ayar), config.widgetFamily, ayar);
-  else { w = new ListWidget(); w.addText('Scriptable\'da betiği aç ve durağını seç.'); }
-  Script.setWidget(w);
-} else await menu();
-Script.complete();
+  const yer = String(args.widgetParameter || '').trim(), ayar = yerAyar(yer); let w;
+  if (ayar) w = ciz(await topla(ayar), config.widgetFamily, yer);
+  else { w = new ListWidget(); w.url = calistir(yer); w.addText('Durağını seçmek için dokun'); }
+  Script.setWidget(w); Script.complete();
+} else {
+  const q = args.queryParameters?.yer, yer = q ? q.slice(1) : '', degisti = await ekran(yer);
+  if (degisti) Script.setWidget(ciz(await topla(yerAyar(yer)), 'medium', yer));
+  Script.complete();
+  if (degisti && typeof App !== 'undefined' && App.close) App.close(); // ana ekrana dön
+}
+// SON

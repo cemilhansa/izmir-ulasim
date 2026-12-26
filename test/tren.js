@@ -1,0 +1,5 @@
+// Tarifeli araçlar akıcı mı? Her desende sefer boyunca saniyede 30 kare: geri gitme, atlama yok; durak saatleri tarifeyle en çok yarım dakika oynar.
+const Motor = require('../js/motor.js'), D = require('../veri/sefer.json'); let kotu = 0, enHiz = 0, kare = 0, ayni = 0;
+for (const p of D.pat) { const of = p[2], t = Motor.aralik(of), d = [0]; for (let i = 1; i < of.length; i++) { d.push(d[i - 1] + Motor.mesafe(...D.stops[p[1][i - 1]].slice(1, 3), ...D.stops[p[1][i]].slice(1, 3))); if (of[i] === of[i - 1]) ayni++; if (t[i] <= t[i - 1]) kotu++; if (Math.abs(t[i] - of[i]) > .5) kotu++; }
+  let once = 0; const son = of.at(-1); for (let g = 0; g <= son; g += 1 / 1800) { const [j, f] = Motor.tarifeYer(of, g), s = d[j] + f * (d[j + 1] - d[j]), h = (s - once) * 30; if (h < -1e-6 || h > 70) kotu++; enHiz = Math.max(enHiz, h); once = s; kare++; } if (Math.abs(once - d.at(-1)) > 5) kotu++; }
+console.log(kotu ? 'YANLIŞ' : 'tamam ', 'tarifeli araçlar akıcı:', D.pat.length, 'desen,', kare, 'kare, aynı dakikaya yazılmış durak çifti', ayni + ', en yüksek hız', Math.round(enHiz * 3.6), 'km/s,', kotu, 'hata'); process.exit(kotu ? 1 : 0);

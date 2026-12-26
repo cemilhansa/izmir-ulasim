@@ -186,6 +186,18 @@ const Motor = (() => {
     const d = mesafe(A.lat, A.lon, B.lat, B.lon);
     return { yollar: l, yaya: d < 1600 ? { dk: yuru(d), m: d * R } : null };
   }
-  return { yukle, otobusEkle, ara, ucret, hat, durak: i => DU[i], desen: i => PAT[i], an, otobusVar: () => oto.size > 0, HATLAR, KART, mesafe, veri: () => D };
+  // Tarifeli aracın yeri: [durak sırası, sonraki durağa oran]. Tarife dakikaya yuvarlı olduğundan aynı dakikaya yazılmış duraklar aralanır;
+  // araç durakta 15 saniyeye kadar bekler, hızlanarak kalkar, yavaşlayarak varır.
+  const araliklar = new Map();
+  function aralik(of) {
+    let t = araliklar.get(of); if (t) return t; t = [...of]; const son = of.length - 1;
+    for (let a = 0, b; a <= son; a = b + 1) { b = a; while (b < son && of[b + 1] === of[a]) b++; const n = b - a + 1; if (n > 1) for (let k = 0; k < n; k++) t[a + k] = of[a] + (a === 0 ? k / n / 2 : b === son ? (k + 1 - n) / n / 2 : (k + .5) / n - .5); }
+    araliklar.set(of, t); return t;
+  }
+  function tarifeYer(of, gec) {
+    const t = aralik(of); let j = 0; while (j < t.length - 2 && t[j + 1] <= gec) j++; const T = t[j + 1] - t[j], bek = j ? Math.min(.25, T * .2) : 0, u = Math.max(0, Math.min(1, (gec - t[j] - bek) / (T - bek || 1))), a = .22, v = 1 / (1 - a);
+    return [j, u < a ? v * u * u / 2 / a : u > 1 - a ? 1 - v * (1 - u) ** 2 / 2 / a : v * (u - a / 2)];
+  }
+  return { tarifeYer, aralik, yukle, otobusEkle, ara, ucret, hat, durak: i => DU[i], desen: i => PAT[i], an, otobusVar: () => oto.size > 0, HATLAR, KART, mesafe, veri: () => D };
 })();
 if (typeof module !== 'undefined') module.exports = Motor;

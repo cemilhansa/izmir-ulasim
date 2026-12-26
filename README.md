@@ -38,6 +38,7 @@ node test/rota.js 1 oto       # aynısı, otobüslerle
 node test/yolbul.js           # Yol bul ekranı (Playwright gerekir)
 node test/widget.js           # iPhone widget'ı, taklit Scriptable ile
 node test/takip.js            # araca basıp takip etme (Playwright gerekir)
+node test/tren.js             # tarifeli araçların akıcılığı
 node test/uc.js               # 3B görünüm (Playwright gerekir)
 node test/kesinti.js          # servis yokken davranış (Playwright gerekir)
 node test/canli.js            # gerçek servisle deneme (Playwright ve internet gerekir)

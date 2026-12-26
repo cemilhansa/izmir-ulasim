@@ -105,9 +105,9 @@ function takipBitir(){if(!takip.acik)return;takip.kapat();document.body.classLis
 function takipDon(z){if(!takip.acik)return;requestAnimationFrame(takipDon);if(document.hidden)return;const dt=Math.min(.1,(z-tSon)/1000||0);tSon=z;takip.kare(Date.now()/1000,dt);
  if(bagli&&!uc.gec&&!par.size){mentese();const c=yerM(...uc.P),h=takipYer(),k=1-Math.exp(-dt*6),b=takipBe();uc.be+=Math.atan2(Math.sin(b-uc.be),Math.cos(b-uc.be))*(1-Math.exp(-dt*1.1));kameraKoy([0,1].map(i=>c[i]+(h[i]-c[i])*k),bak.z);pusula()}boya()}
 const belir=(e,x)=>{if(e&&!azH.matches)e.animate([{opacity:0,transform:`translateX(${x}px)`},{opacity:1,transform:'none'}],{duration:340,easing:'cubic-bezier(.2,.8,.2,1)'})};
-let menuAc=()=>{},trL=[],trZ=0;setInterval(()=>{if(takip&&!takip.acik&&!canli.acik&&S.acik<0&&!document.hidden&&bak.z>.02)boya()},250); // Yol bul haritasındaki trenler yürüsün
+let menuAc=()=>{},trenVar=false;(function tk(){if(trenVar&&!takip.acik&&!canli.acik&&!hatlar.acik&&S.acik<0&&!azH.matches)boya();requestAnimationFrame(tk)})(); // Yol bul haritasındaki trenler yürüsün
 
-const trenCiz=(cx,haric)=>{if(!takip)return;const z=performance.now();if(z-trZ>200){trZ=z;trL=takip.trenler()}takip.tren(cx,haric?trL.filter(b=>!haric.has(b.id)):trL,bak.z)};
+const trenCiz=(cx,haric)=>{if(!takip)return;trenVar=bak.z>=.02;const l=takip.yoldakiler();takip.tren(cx,haric?l.filter(b=>!haric.has(b.id)):l,bak.z)};
 // rayı izleyen vagonlar; s aracın ortası
 const tren3=(cx,g,s,renk,n)=>{const k=Math.max(1.6,34/(11.5*bak.z)),L=g.s.at(-1),ad=12.4*k,orta=Math.max(ad*n/2,Math.min(L-ad*n/2,s)),l=[];for(let i=0;i<n;i++){const o=orta+(i-(n-1)/2)*ad,p=nokta(g,Math.max(0,Math.min(L,o-ad*.4))),q=nokta(g,Math.max(0,Math.min(L,o+ad*.4))),x=X((p[1]+q[1])/2),y=Y((p[0]+q[0])/2);let a=X(q[1])-X(p[1]),b=Y(q[0])-Y(p[0]);const h=Math.hypot(a,b)||1;l.push([x,y,[a/h,b/h]])}
  for(const [x,y,v] of [...l].sort((a,b)=>ekrM(a[0],a[1])[1]-ekrM(b[0],b[1])[1]))otobusCiz(cx,ekrM,bak.z,x,y,v,renk,k);const [x,y]=l[n>>1],p=ekrM(x,y,3.2*k);return[p[0],p[1]-22]};

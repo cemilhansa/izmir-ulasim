@@ -7,10 +7,14 @@ function Takip({ $, esc, Motor, D, iz, guzergahAl, izdusum, nokta, hatlar, canli
   const desenYol = pi => { let y = yollar.get(pi); if (y) return y; const p = D.pat[pi], P = [], s = [0], d = []; // p: noktalar, s: yol metresi, d: durak metreleri
     p[1].forEach((q, i) => { const l = i ? iz([p[1][i - 1], q]) : [D.stops[q].slice(1, 3)]; for (const n of l) { if (P.length) s.push(s.at(-1) + Motor.mesafe(...P.at(-1), ...n)); P.push(n); } d.push(s.at(-1)); });
     yollar.set(pi, y = { p: P, s, d }); return y; };
-  const saat = t => { const d = new Date((t + 10800) * 1000); let g = d.getUTCDay(), m = d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60; if (m < 180) { m += 1440; g = (g + 6) % 7; } return [g === 0 ? 2 : g === 6 ? 1 : 0, m]; };
-  const metre = (of, d, x) => { let j = 0; while (j < of.length - 2 && of[j + 1] <= x) j++; const f = Math.max(0, Math.min(1, (x - of[j]) / (of[j + 1] - of[j] || 1))); return d[j] + f * (d[j + 1] - d[j]); };
+  const saat = t => { const d = new Date((t + 10800) * 1000); let g = d.getUTCDay(), m = d.getUTCHours() * 60 + d.getUTCMinutes() + (d.getUTCSeconds() + d.getUTCMilliseconds() / 1000) / 60; if (m < 180) { m += 1440; g = (g + 6) % 7; } return [g === 0 ? 2 : g === 6 ? 1 : 0, m]; };
+  const metre = (of, d, x) => { const [j, f] = Motor.tarifeYer(of, x); return d[j] + f * (d[j + 1] - d[j]); };
   function trenler(t = Date.now() / 1000) { // şu an yolda olması gereken bütün seferler
     const [gun, m] = saat(t), l = []; D.pat.forEach((p, pi) => { const son = p[2].at(-1); for (const k of p[3][gun]) if (m >= k && m <= k + son) { const y = desenYol(pi), s = metre(p[2], y.d, m - k); l.push({ id: pi + '-' + k, pi, k, hat: p[0], s, yer: nokta(y, s) }); } }); return l; }
+
+  // liste saniyede bir kurulur, yerler her karede hesaplanır
+  const tazele = (l, t = Date.now() / 1000) => { const [, m] = saat(t); for (const b of l) { const y = desenYol(b.pi); b.s = metre(D.pat[b.pi][2], y.d, m - b.k); b.yer = nokta(y, b.s); } return l; };
+  let trL = [], trZ = 0; const yoldakiler = () => { const z = performance.now(); if (!trZ || z - trZ > 1000) { trZ = z; trL = trenler(); } return tazele(trL); };
 
   /* takip edilen aracın o anki yeri */
   const yolda = (g, la, lo) => { if (la === undefined) return null; const [s, u] = izdusum(g, la, lo); return u < 250 ? s : null; };
@@ -26,7 +30,7 @@ function Takip({ $, esc, Motor, D, iz, guzergahAl, izdusum, nokta, hatlar, canli
     if (T.tarife) { const [, m] = saat(t); T.gec = m - T.k; T.s = metre(D.pat[T.pi][2], T.g.d, T.gec); return; }
     const h = otobusS(t); if (h === null) return; if (T.s === null || Math.abs(h - T.s) > 1500 || az.matches) T.s = h; else if (h > T.s || T.s - h > 80) T.s += (h - T.s) * (1 - Math.exp(-dt / 1.2));
   }
-  const dkKalan = i => T.tarife ? D.pat[T.pi][2][i] - T.gec : (T.d[i].s - T.s) / HV / 60;
+  const dkKalan = i => T.tarife ? Motor.aralik(D.pat[T.pi][2])[i] - T.gec : (T.d[i].s - T.s) / HV / 60;
   const sirada = () => { const l = T.d; let i = 0; while (i < l.length - 1 && l[i].s <= T.s + (T.tarife ? 1 : 15)) i++; return i; };
   const son = () => T.d.at(-1).s - T.s < (T.tarife ? 1 : 60);
 
@@ -82,11 +86,11 @@ ${T.d ? `<div class="tsira"><div><span id="tet">Sıradaki durak</span><h1 id="ta
     cizgi(kes(0, a), T.renk, 5, .3); cizgi(kes(a, L), '#fff', 10); cizgi(kes(a, L), T.renk, 6);
     for (const [, j, p] of dur) { cx.beginPath(); cx.arc(...p, j === i || j === T.in ? 8 : 5, 0, 7); cx.fillStyle = j === T.in ? '#d01462' : '#fff'; cx.fill(); cx.strokeStyle = j < i ? '#8a94a3' : j === T.in ? '#fff' : T.renk; cx.lineWidth = 3; cx.stroke(); }
     cx.font = '700 14px Onest,system-ui,sans-serif'; const [zemin, ink] = renk('zemin'); for (const [t, x, y] of ad) { cx.lineWidth = 5; cx.strokeStyle = zemin; cx.strokeText(t, x, y); cx.fillStyle = ink; cx.fillText(t, x, y); }
-    if (T.tarife) tren(cx, trenler().filter(b => b.id !== T.id), m); else { cx.font = '700 13px Onest,system-ui,sans-serif'; cx.textAlign = 'center'; for (const b of hatlar.araclar(T.hat) || []) if (b.id !== T.oid && !(b.y === T.yon && Math.abs(b.s - T.s) < 120)) { const q = hatlar.yol(b.y), [x, y] = oto3(cx, nokta(q, b.s), nokta(q, Math.min(q.s.at(-1), b.s + 15)), T.renk); etiket(cx, x, y, T.ad, T.renk); vur(x, y, () => ({ hat: T.hat, yon: b.y, oid: b.id, s: b.s })); } }
+    if (T.tarife) tren(cx, yoldakiler().filter(b => b.id !== T.id), m); else { cx.font = '700 13px Onest,system-ui,sans-serif'; cx.textAlign = 'center'; for (const b of hatlar.araclar(T.hat) || []) if (b.id !== T.oid && !(b.y === T.yon && Math.abs(b.s - T.s) < 120)) { const q = hatlar.yol(b.y), [x, y] = oto3(cx, nokta(q, b.s), nokta(q, Math.min(q.s.at(-1), b.s + 15)), T.renk); etiket(cx, x, y, T.ad, T.renk); vur(x, y, () => ({ hat: T.hat, yon: b.y, oid: b.id, s: b.s })); } }
     if (!az.matches) { const f = performance.now() / 1800 % 1; cx.beginPath(); cx.arc(...ben, 14 + f * 30, 0, 7); cx.strokeStyle = T.renk; cx.globalAlpha = (1 - f) * .6; cx.lineWidth = 3; cx.stroke(); cx.globalAlpha = 1; }
     cx.font = '700 14px Onest,system-ui,sans-serif'; cx.textAlign = 'center'; const v = T.hat === 'VAPUR', [x, y] = v ? ekr(...yer()) : T.tarife && uc.fi ? tren3(cx, g, T.s, T.renk, T.hat === 'IZBAN' ? 5 : T.hat === 'M1' ? 4 : 3) : oto3(cx, yer(), yer(15), T.renk); etiket(cx, x, y, T.ad, T.renk); cx.textAlign = 'start';
   }
-  const api = { ac, ciz, tren, trenler, yer, yon, get acik() { return !!T; }, durum: () => T && { ...T, sira: T.d ? sirada() : -1 },
+  const api = { ac, ciz, tren, trenler, yoldakiler, yer, yon, get acik() { return !!T; }, durum: () => T && { ...T, sira: T.d ? sirada() : -1 },
     kare(t, dt) { kareS(t, dt); if (performance.now() - ciz_ > 200) { ciz_ = performance.now(); panel(); } },
     kapat() { T = null; hatlar.izle(null); }, bitir() {}, ozet() { if (!T.d) return T.ad; const i = sirada(); return `${T.ad}: sıradaki ${T.d[i].ad}, ${dkY(dkKalan(i))}`; } };
   return api;

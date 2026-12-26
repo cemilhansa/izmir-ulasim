@@ -9,7 +9,7 @@ function DurakEkrani({ iz: rayda, hatIz, $, esc, ekr, boya, sigdir, Motor, kucul
   let D, duraklar = [], sec = null, mod = '', acik = false, arac = new Map(), suz = null, yuru = oku('yuru', 5), sonCek = 0, sonIyi = 0, hata = false, son = 0, cizildi = 0, bekle = false, veri = false, ilkCerceve = false;
   let fav = oku('fav', null);
   const simdi = () => Date.now() / 1000;
-  const ist = t => { const d = new Date((t + 10800) * 1000); return d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60; };
+  const ist = t => { const d = new Date((t + 10800) * 1000); return d.getUTCHours() * 60 + d.getUTCMinutes() + (d.getUTCSeconds() + d.getUTCMilliseconds() / 1000) / 60; };
   const hh = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(Math.floor(m % 60)).padStart(2, '0');
   const renk = h => H[h]?.renk || RENK[[...String(h)].reduce((a, c) => a * 7 + c.charCodeAt(0), 0) % RENK.length];
 
@@ -56,8 +56,7 @@ function DurakEkrani({ iz: rayda, hatIz, $, esc, ekr, boya, sigdir, Motor, kucul
       const yon = x.p[1][x.p[1].length - 1], a = x.p[0] + D.stops[yon][0]; if ((say[a] = (say[a] || 0) + 1) > 3) continue; gor.add(x.id);
       let b = arac.get(x.id); if (!b) arac.set(x.id, b = { id: x.id, hat: x.p[0], varis: D.stops[yon][0], tarife: true, yeni: true });
       const gec = m - x.k, of = x.p[2]; b.dk = x.v - m; b.saat = x.v; b.bekliyor = gec < 0; b.kalkis = x.k; b.bas = D.stops[x.p[1][0]][0]; b.yuruyen = x.i;
-      let j = 0; while (j < x.i - 1 && of[j + 1] <= gec) j++;
-      const f = x.i ? Math.max(0, Math.min(1, (gec - of[j]) / (of[j + 1] - of[j] || 1))) : 1; b.nk = x.i ? x.i - j - f : 0; b.n = Math.max(1, Math.ceil(b.nk)); if (!x.i) b.n = 0;
+      let [j, f] = x.i ? Motor.tarifeYer(of, gec) : [0, 1]; if (x.i && j >= x.i) { j = x.i - 1; f = 1; } b.nk = x.i ? x.i - j - f : 0; b.n = Math.max(1, Math.ceil(b.nk)); if (!x.i) b.n = 0;
       const s0 = x.p[1][j], s1 = x.p[1][x.i ? j + 1 : j], B = D.stops[s1];
       if (x.i) { const [n, k] = rayda(s0, s1, f), g = x.p[1].slice(j + 1, x.i + 1); b.yer = n; b.iz = [...k, ...hatIz(g)]; } else { b.yer = B.slice(1, 3); b.iz = [b.yer]; } b.sonr = B[0];
     }
@@ -125,7 +124,7 @@ function DurakEkrani({ iz: rayda, hatIz, $, esc, ekr, boya, sigdir, Motor, kucul
     const dt = Math.min(.1, (z - son) / 1000 || 0); if (az.matches && z - son < 1000) return; son = z;
     const t = simdi();
     if (sec.kod && Date.now() - sonCek > 15000) cek();
-    if (!sec.kod && z - cizildi > (az.matches ? 900 : 60)) tarife(Date.now() / 1000);
+    if (!sec.kod && (!az.matches || z - cizildi > 900)) tarife(Date.now() / 1000);
     ilerle(sec.kod ? t : Date.now() / 1000, dt); if (z - cizildi > 60) { cizildi = z; kartlar(t); } boya();
   }
 

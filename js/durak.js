@@ -39,7 +39,7 @@ function DurakEkrani({ iz: rayda, hatIz, $, esc, ekr, boya, sigdir, Motor, kucul
       const l = cevir(j.Data.data), yeni = [...new Map(l.map(o => [o[0] + '-' + o[1], o])).entries()].filter(([k]) => !yollar.has(k));
       // güzergâh gecikirse otobüsleri bekletme; harita çizgisi sonraki yenilemede gelir
       await Promise.race([Promise.all(yeni.map(async ([k, o]) => yollar.set(k, await guzergahAl(o[0], o[1])))), new Promise(r => setTimeout(r, 2500))]);
-      if (sec?.kod === kod) { mod = 'canli'; veri = true; hata = false; sonIyi = Date.now(); isle(l, simdi()); if (ilkCerceve) { ilkCerceve = false; ilerle(simdi(), 1); cerceve(); } }
+      if (sec?.kod === kod) { mod = 'canli'; veri = true; hata = false; sonIyi = Date.now(); isle(l, simdi()); if (ilkCerceve && acik) { ilkCerceve = false; ilerle(simdi(), 1); cerceve(); } }
     } catch { if (sec?.kod === kod) hata = true; }
     bekle = false; if (acik && sec?.kod && sec.kod !== kod) cek();
   }
@@ -182,7 +182,8 @@ function DurakEkrani({ iz: rayda, hatIz, $, esc, ekr, boya, sigdir, Motor, kucul
     for (const d of duraklar) { const [a, b] = ekr(d.lat, d.lon), u = Math.hypot(a - x, b - y); if (u < m) { m = u; en = d; } }
     if (en && en !== sec) durakSec(en);
   }
-  return { kur, ciz, cerceve, dokun, elle() { ilkCerceve = false; }, // kullanıcı haritaya dokunduysa görünümü geri alma
+  return { kur, ciz, cerceve, dokun, elle() { ilkCerceve = false; },
+    git(kod) { const d = duraklar.find(x => x.kod === kod); if (d) sec = d; }, suz(h) { suz = h; if (acik) kartlar(simdi()); }, // kullanıcı haritaya dokunduysa görünümü geri alma
     ac() { acik = true; son = 0; durakSec(sec); requestAnimationFrame(don); }, kapat() { acik = false; }, get acik() { return acik; }, ozet() { // kapalı menüde görünen tek satır
       const l = [...document.querySelectorAll('#araclar .arac')].filter(e => !e.hidden && !e.classList.contains('gitti') && e.querySelector('.kac').textContent.trim()).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
       return l ? l.querySelector('.r').textContent + ' ' + [...l.querySelector('.kac').children].map(x => x.textContent).filter(Boolean).join(' ').toLocaleLowerCase('tr') : ''; }, durum: () => ({ mod, t: simdi(), arac: [...arac.values()] }) };

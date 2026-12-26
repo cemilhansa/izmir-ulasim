@@ -4,7 +4,7 @@
 
 - **Duraktayım:** Durağa gelen otobüsler canlı; geri sayım, haritada hareket ve "evden ne zaman çıkmalıyım" uyarısı. Metro, tramvay, İZBAN ve vapur tarifeye göre.
 - **Hatlar:** Bir hattın yoldaki bütün otobüsleri, canlı.
-- **Yol bul:** Metro, tramvay, İZBAN ve vapurla en hızlı ve en ucuz yol, kart türüne göre ücret ve kartta bulunması gereken en az bakiye. Otobüs henüz yok.
+- **Yol bul:** Otobüs, metro, tramvay, İZBAN ve vapurla en hızlı ve en ucuz yol, kart türüne göre ücret ve kartta bulunması gereken en az bakiye. Otobüs bacağından durağın canlı ekranına geçilir.
 
 Resmî bir belediye uygulaması değildir.
 
@@ -13,12 +13,20 @@ Belediyenin servisi süreyi sabit 25 km/s hızla hesaplıyor. 26 Aralık 2026 ak
 
 İZBAN'da kartta bulunması gereken en az bakiye bir tahmindir, gerçek yolculukla doğrulanmadı.
 
+
+## Yol bul'daki otobüsler ne kadar doğru?
+Belediye her seferin yalnız ilk duraktan kalkışını ve toplam süresini yayımlıyor. Ara durak saatleri, süre yol uzunluğuna bölünerek tahmin edilir ve ekranda ≈ ile gösterilir. Süresi hatalı görünen 309 seferde (63.843 içinde) süre ortalama hızdan hesaplandı.
+
+Hangi durağın hangi yönde olduğu da yayımlanmıyor; durak-hat listesi, güzergâh çizgisi ve yolun sağında olma kuralıyla çıkarıldı. Canlı servisten toplanan 3.799 kayıtla karşılaştırıldı: 55'i uymuyor. Kayıtları kullanmadan, yalnız kuralla bakılan hatlarda uymayanların oranı yaklaşık %5. Yönü belirsiz kalan 150 ara durak listeden çıkarıldı.
+
 ## Çalıştırma
 Derleme adımı yok, dosyalar olduğu gibi çalışır.
 
 ```bash
 python3 -m http.server 8000   # sonra http://localhost:8000
 node test/rota.js             # rota ve ücret tutarlılığı
+node test/rota.js 1 oto       # aynısı, otobüslerle
+node test/yolbul.js           # Yol bul ekranı (Playwright gerekir)
 node test/kesinti.js          # servis yokken davranış (Playwright gerekir)
 node test/canli.js            # gerçek servisle deneme (Playwright ve internet gerekir)
 ```
@@ -26,6 +34,7 @@ node test/canli.js            # gerçek servisle deneme (Playwright ve internet 
 | Dosya | İş |
 |---|---|
 | `js/motor.js` | Rota arama (RAPTOR) ve ücret |
+| `veri/otobus-sefer.json` | Otobüs seferleri ve durak sıraları (Yol bul açılınca iner) |
 | `js/durak.js` | Duraktayım ekranı, canlı otobüs |
 | `js/hat.js` | Hatlar ekranı |
 | `js/harita.js` | Harita çizimi |

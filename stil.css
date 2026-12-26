@@ -47,10 +47,11 @@ ol li::before{content:"";position:absolute;left:9px;top:10px;bottom:-10px;width:
 ol .yuru::before{background:radial-gradient(circle,var(--soluk) 1.6px,transparent 2px) center/5px 10px;opacity:.6}
 ol li:last-child::before{display:none}
 ol .du{font-weight:600;display:flex;justify-content:space-between;gap:10px;padding-block:3px}
-ol .du time{font-weight:500;color:var(--soluk)}
+ol .du small{color:var(--soluk);font-weight:500;font-size:13px}ol .du time{white-space:nowrap;font-weight:500;color:var(--soluk)}
 ol .du::before{content:"";position:absolute;left:4px;top:7px;width:15px;height:15px;border-radius:50%;background:var(--bg);border:4px solid var(--c);z-index:1}
 ol .yuru{color:var(--soluk);padding-block:6px 10px;font-size:15px}
 ol summary{cursor:pointer;min-height:32px;padding:4px 0;font-size:15px}
+.izle{min-height:44px;margin:0 0 12px;padding:0 14px;border-radius:12px;border:1px solid var(--cizgi);font-size:14px;font-weight:600;color:var(--ink);text-align:start}
 ol details{padding:4px 0 10px}ol details p{margin:0;color:var(--soluk);font-size:14px;line-height:1.7}
 #ucret{margin-top:12px;border-top:1px solid var(--cizgi);padding-top:16px}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}

@@ -9,7 +9,7 @@ const { chromium } = require('playwright'), sunucu = require('./sunucu.js'), K =
   console.log('durak:', await p.innerText('#durakAd'), '|', await p.innerText('#durum'), '|', await satir('#araclar')); await ek('c1');
   await p.click('#araAc'); await p.fill('#q', '10252'); console.log('ara 10252:', await satir('#qliste')); await p.fill('#q', 'alsancak gar'); console.log('ara alsancak gar:', await satir('#qliste')); await p.click('#qliste button:nth-child(3)'); await p.waitForTimeout(3500);
   console.log('durak:', await p.innerText('#durakAd'), await p.innerText('#durakAlt'), '|', await p.innerText('#durum'), '|', await satir('#araclar')); await ek('c2');
-  await p.click('#s2'); await p.fill('#hq', '304'); console.log('hat ara:', await satir('#hliste')); await p.click('#hliste button'); await p.waitForFunction(() => document.getElementById('hatDurum').dataset.m === 'canli', null, { timeout: 20000 }); await p.waitForTimeout(800);
+  await p.click('#s2'); await p.fill('#hq', '304'); console.log('hat ara:', await satir('#hliste')); await p.click('#hliste button'); await p.waitForFunction(() => document.getElementById('hatDurum').dataset.m === 'canli', null, { timeout: 20000 }).catch(() => { process.exitCode = 1; console.log('YANLIŞ hat konum servisi yanıt vermedi'); }); await p.waitForTimeout(800);
   console.log('hat:', await p.innerText('#hatNo'), await p.innerText('#hatAd'), '|', await p.innerText('#hatDurum'), '|', await satir('#hatYon'), '|', await satir('#hatOto')); await ek('c3');
   const once = await satir('#hatOto'); await p.waitForTimeout(17000); console.log('17 sn sonra değişti:', once !== await satir('#hatOto'));
   if (await p.$('#hatOto button')) { await p.click('#hatOto button'); await p.waitForTimeout(700); await ek('c4'); }

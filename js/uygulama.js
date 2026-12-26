@@ -172,7 +172,7 @@ async function basla(){
  Object.assign(S,simdi(),{a:bul('Fahrettin Altay','Metro'),b:bul('Mavişehir','İZBAN')});
  try{const e=oku('rota',null);if(e?.a&&e.b)S.a=e.a,S.b=e.b;if(K[e?.kart])S.kart=e.kart}catch{}
  if(S.saat<'06:00')S.saat='09:00';
- canli.kur(oto,D);hatlar.kur(oto);boyut();hesapla(true);sekme(oku('sekme','durak'));
+ canli.kur(oto,D);hatlar.kur(oto);boyut();hesapla(true);const dd=new URLSearchParams(location.search).get('durak');sekme(dd&&canli.git(dd)?'durak':oku('sekme','durak'));if(dd)history.replaceState(null,'',location.pathname);
 }
 addEventListener('resize',boyut);matchMedia('(prefers-color-scheme:dark)').addEventListener('change',boya);const temaIz=new MutationObserver(boya);temaIz.observe(document.documentElement,{attributes:true});document.fonts?.ready.then(boya);
 basla();

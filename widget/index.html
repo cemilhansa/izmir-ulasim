@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>İzmir Durak widget'ı</title><meta name="description" content="Durağına gelen otobüsün kalan süresini iPhone ana ekranında ve kilit ekranında gör.">
+<link rel="icon" href="../simge.svg"><style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101b29);--ink:light-dark(#0c1b33,#eef4fc);--soluk:light-dark(#5a677a,#9fb0c6);--alan:light-dark(#eef3fa,#1c2a3c);--vurgu:#c51260}
+*{box-sizing:border-box}body{margin:0 auto;max-width:560px;padding:20px 18px 48px;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+a{color:inherit;text-underline-offset:3px}h1{font-size:26px;line-height:1.15;margin:14px 0 8px}p{margin:0 0 12px}.s{color:var(--soluk);font-size:14px}
+ol{padding:0;margin:22px 0;list-style:none;counter-reset:a}li{counter-increment:a;position:relative;padding:0 0 22px 44px}li::before{content:counter(a);position:absolute;left:0;top:-2px;width:30px;height:30px;border-radius:50%;background:var(--alan);display:grid;place-items:center;font-weight:700}
+button,input{font:inherit;color:inherit;border:0;border-radius:12px;min-height:48px}button{background:var(--vurgu);color:#fff;font-weight:700;width:100%;cursor:pointer}input{background:var(--alan);width:100%;padding:0 14px}label{display:block;font-size:14px;color:var(--soluk);margin:10px 0 4px}:focus-visible{outline:3px solid var(--vurgu);outline-offset:2px}
+code{display:block;background:var(--alan);border-radius:12px;padding:12px 14px;margin:10px 0;overflow-wrap:anywhere;font-size:15px;user-select:all;-webkit-user-select:all}
+textarea{width:100%;height:120px;font:12px ui-monospace,monospace;margin-top:10px}[hidden]{display:none}</style></head><body>
+<a href="../">İzmir Ulaşım'a dön</a>
+<h1 id="bas">Durağını ana ekrana ekle</h1>
+<p>iPhone'da çalışır. Ücretsiz Scriptable uygulamasını kullanır.</p>
+<ol>
+<li><p>App Store'dan <a href="https://apps.apple.com/app/scriptable/id1405459188">Scriptable</a>'ı indir.</p></li>
+<li><p>Kodu kopyala.</p><button id="kod">Kodu kopyala</button><textarea id="elle" readonly hidden aria-label="Widget kodu"></textarea></li>
+<li><p>Scriptable'da sağ üstteki + işaretine dokun, kodu yapıştır. Betiğin adını "İzmir Durak" yap ve Done'a dokun.</p></li>
+<li><p>Ana ekranda boş bir yere basılı tut, Düzenle ve Araç Takımı Ekle'ye dokun, Scriptable'ı seç, bir boyut ekle.</p></li>
+<li><p>Eklenen widget'a basılı tut, Araç Takımını Düzenle'ye dokun. Script olarak "İzmir Durak"ı seç, Parameter alanına bunu yapıştır:</p>
+<label for="d">Durak numarası</label><input id="d" autocomplete="off" placeholder="40025"><label for="h">Yalnız şu hatlar (boşsa hepsi)</label><input id="h" autocomplete="off" placeholder="304, 104"><label for="y">Durağa yürüyüş, dakika (boş kalabilir)</label><input id="y" inputmode="numeric" placeholder="5">
+<code id="p"></code><button id="par">Parametreyi kopyala</button></li></ol>
+<p class="s">Kilit ekranına da eklenebilir. Her widget'a başka bir durak yazabilirsin.</p>
+<p class="s">Geri sayımı telefon saniye saniye yürütür, ama otobüsün yeni konumunu ne zaman soracağına iOS karar verir. Bu genelde 5 ile 15 dakika arasındadır, bazen daha uzun sürer. Altta verinin saati yazar. Son dakikada widget'a dokun, canlı ekran açılsın.</p>
+<p id="bilgi" role="status" class="s"></p>
+<script>
+const $=i=>document.getElementById(i),q=new URLSearchParams(location.search);let kod='';$('d').value=q.get('durak')||'';if(q.get('ad'))$('bas').textContent=q.get('ad')+' durağını ana ekrana ekle';
+const par=()=>{const t=i=>$(i).value.replace(/;/g,',').trim(),d=t('d'),h=t('h'),y=parseInt(t('y'),10)||0;return d?d+(h||y?'; '+h:'')+(y?'; '+y:''):''},yaz=()=>{$('p').textContent=par()||'Önce durak numarasını yaz'};
+for(const i of ['d','h','y'])$(i).oninput=yaz;yaz();
+fetch('izmir-durak.js').then(r=>r.ok?r.text():Promise.reject()).then(t=>kod=t).catch(()=>$('bilgi').textContent='Kod yüklenemedi, sayfayı yenile.');
+const kopya=async(b,m)=>{if(!m)return;const e=b.textContent;try{await navigator.clipboard.writeText(m);b.textContent='Kopyalandı';setTimeout(()=>b.textContent=e,2000);return true}catch{return false}};
+$('kod').onclick=async()=>{if(kod&&!await kopya($('kod'),kod)){$('elle').hidden=false;$('elle').value=kod;$('elle').select()}};$('par').onclick=()=>kopya($('par'),par());
+</script></body></html>

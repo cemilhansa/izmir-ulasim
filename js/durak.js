@@ -150,7 +150,7 @@ function DurakEkrani({ iz: rayda, hatIz, $, esc, ekr, boya, sigdir, Motor, kucul
   function favCiz() { $('favlar').innerHTML = fav.map(k => duraklar.find(d => d.key === k)).filter(Boolean).map(d => `<button data-k="${d.key}" aria-pressed="${sec?.key === d.key}">${esc(d.ad)}<small>${esc(d.tur)}</small></button>`).join(''); const v = fav.includes(sec.key); $('yildiz').setAttribute('aria-pressed', v); $('yildiz').setAttribute('aria-label', v ? 'Favorilerden çıkar' : 'Favorilere ekle'); }
   function durakSec(d) {
     sec = d; arac.clear(); el.forEach(e => e.remove()); el.clear(); suz = null; sonCek = 0; sonIyi = 0; hata = false; veri = false; yaz('durak', d.key); if (mod === 'canli') mod = '';
-    $('durakAd').textContent = d.ad; $('durakAlt').textContent = d.alt; $('q').value = ''; $('qliste').hidden = true; araAc(false); favCiz();
+    $('durakAd').textContent = d.ad; $('durakAlt').textContent = d.alt; $('widgetBag').href = 'widget/?durak=' + encodeURIComponent(d.kod || d.mod + ':' + d.ad) + '&ad=' + encodeURIComponent(d.ad); $('q').value = ''; $('qliste').hidden = true; araAc(false); favCiz();
     if (!acik) return; if (d.kod) cek(); else tarife(Date.now() / 1000);
     ilerle(d.kod ? simdi() : Date.now() / 1000, 1); kartlar(simdi()); cerceve(); if (d.kod) ilkCerceve = true;
   }
@@ -164,7 +164,7 @@ function DurakEkrani({ iz: rayda, hatIz, $, esc, ekr, boya, sigdir, Motor, kucul
   function kur(o, d) {
     D = d; const TUR = { M: 'Metro', T: 'Tramvay', I: 'İZBAN', V: 'Vapur' };
     for (const [kod, ad, lat, lon, il] of o.durak) duraklar.push({ key: 'b' + kod, kod, ad, lat, lon, tur: 'Otobüs', alt: `Otobüs durağı ${kod}, ${o.ilce[il]}` });
-    D.stops.forEach((s, i) => duraklar.push({ key: 'r' + s[3] + s[0].replace(/\W/g, '') + i, i, ad: s[0], lat: s[1], lon: s[2], tur: TUR[s[3]], alt: TUR[s[3]] + (s[3] === 'V' ? '' : ' durağı') }));
+    D.stops.forEach((s, i) => duraklar.push({ mod: s[3], key: 'r' + s[3] + s[0].replace(/\W/g, '') + i, i, ad: s[0], lat: s[1], lon: s[2], tur: TUR[s[3]], alt: TUR[s[3]] + (s[3] === 'V' ? '' : ' durağı') }));
     for (const x of duraklar) x.kucuk = kucult(x.ad), x.ara = kucult(x.ad + ' ' + x.alt);
     const bul = (a, t) => duraklar.find(x => x.ad === a && x.tur === t)?.key; fav = (fav || []).filter(k => duraklar.some(x => x.key === k)); if (!fav.length) fav = ['b40025', bul('Fahrettin Altay', 'Metro'), 'b50007', bul('Karşıyaka İskelesi', 'Vapur')].filter(Boolean);
     $('q').onfocus = $('q').oninput = ara; $('q').onblur = () => setTimeout(() => $('qliste').hidden = true, 160); $('q').onkeydown = e => { if (e.key === 'Enter') { $('qliste').querySelector('button')?.click(); $('q').blur(); } if (e.key === 'Escape') $('q').blur(); };
@@ -183,7 +183,7 @@ function DurakEkrani({ iz: rayda, hatIz, $, esc, ekr, boya, sigdir, Motor, kucul
     if (en && en !== sec) durakSec(en);
   }
   return { kur, ciz, cerceve, dokun, elle() { ilkCerceve = false; },
-    git(kod) { const d = duraklar.find(x => x.kod === kod); if (d) sec = d; }, suz(h) { suz = h; if (acik) kartlar(simdi()); }, // kullanıcı haritaya dokunduysa görünümü geri alma
+    git(k) { const d = duraklar.find(x => x.kod ? String(x.kod) === String(k) : x.mod + ':' + x.ad === k); if (d) sec = d; return !!d; }, suz(h) { suz = h; if (acik) kartlar(simdi()); }, // kullanıcı haritaya dokunduysa görünümü geri alma
     ac() { acik = true; son = 0; durakSec(sec); requestAnimationFrame(don); }, kapat() { acik = false; }, get acik() { return acik; }, ozet() { // kapalı menüde görünen tek satır
       const l = [...document.querySelectorAll('#araclar .arac')].filter(e => !e.hidden && !e.classList.contains('gitti') && e.querySelector('.kac').textContent.trim()).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
       return l ? l.querySelector('.r').textContent + ' ' + [...l.querySelector('.kac').children].map(x => x.textContent).filter(Boolean).join(' ').toLocaleLowerCase('tr') : ''; }, durum: () => ({ mod, t: simdi(), arac: [...arac.values()] }) };

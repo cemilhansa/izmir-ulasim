@@ -4,6 +4,7 @@
 
 - **Duraktayım:** Durağa gelen otobüsler canlı; geri sayım, haritada hareket ve "evden ne zaman çıkmalıyım" uyarısı. Metro, tramvay, İZBAN ve vapur tarifeye göre.
 - **Hatlar:** Bir hattın yoldaki bütün otobüsleri, canlı.
+- **Widget:** Durağa gelen araçların geri sayımı iPhone ana ekranında ve kilit ekranında. [Kurulum](https://cemilhansa.github.io/izmir-ulasim/widget/)
 - **Yol bul:** Otobüs, metro, tramvay, İZBAN ve vapurla en hızlı ve en ucuz yol, kart türüne göre ücret ve kartta bulunması gereken en az bakiye. Otobüs bacağından durağın canlı ekranına geçilir.
 
 Resmî bir belediye uygulaması değildir.
@@ -27,6 +28,7 @@ python3 -m http.server 8000   # sonra http://localhost:8000
 node test/rota.js             # rota ve ücret tutarlılığı
 node test/rota.js 1 oto       # aynısı, otobüslerle
 node test/yolbul.js           # Yol bul ekranı (Playwright gerekir)
+node test/widget.js           # iPhone widget'ı, taklit Scriptable ile
 node test/kesinti.js          # servis yokken davranış (Playwright gerekir)
 node test/canli.js            # gerçek servisle deneme (Playwright ve internet gerekir)
 ```
@@ -35,6 +37,7 @@ node test/canli.js            # gerçek servisle deneme (Playwright ve internet 
 |---|---|
 | `js/motor.js` | Rota arama (RAPTOR) ve ücret |
 | `veri/otobus-sefer.json` | Otobüs seferleri ve durak sıraları (Yol bul açılınca iner) |
+| `widget/` | iPhone widget'ı (Scriptable) ve kurulum sayfası |
 | `js/durak.js` | Duraktayım ekranı, canlı otobüs |
 | `js/hat.js` | Hatlar ekranı |
 | `js/harita.js` | Harita çizimi |

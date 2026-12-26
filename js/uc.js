@@ -63,8 +63,8 @@ return vec4((2.*uP.x/uE.x-1.)*w+2.*u/uE.x,-((2.*uP.y/uE.y-1.)*w+2.*(v*uA.z-h*uA.
   const api = { ciz, bina: 0, dokuEski: false }; return api;
 }
 // Otobüs: gerçek oranlarda kutu, okunaklı kalsın diye uzaklaştıkça büyütülür. izd(x, y, h) metre -> ekran; yon: [doğu, güney]
-function otobusCiz(cx, izd, z, x, y, yon, renk) {
-  const k = Math.max(1, 52 / (11.5 * z)), L = 5.75 * k, G = 1.4 * k, [fx, fy] = yon, n = (f, s, h) => izd(x + fx * f - fy * s, y + fy * f + fx * s, h);
+function otobusCiz(cx, izd, z, x, y, yon, renk, k = Math.max(1, 52 / (11.5 * z))) {
+  const L = 5.75 * k, G = 1.4 * k, [fx, fy] = yon, n = (f, s, h) => izd(x + fx * f - fy * s, y + fy * f + fx * s, h);
   const cok = (l, c, a = 1) => { cx.globalAlpha = a; cx.beginPath(); l.forEach((p, i) => i ? cx.lineTo(...p) : cx.moveTo(...p)); cx.closePath(); cx.fillStyle = c; if (c === 'hale') { cx.strokeStyle = '#fff'; cx.lineWidth = 5; cx.lineJoin = 'round'; cx.stroke(); } else cx.fill(); cx.globalAlpha = 1; };
   const on = l => { let s = 0; l.forEach((p, i) => { const q = l[(i + 1) % l.length]; s += p[0] * q[1] - q[0] * p[1]; }); return s > 0; }, a0 = .45 * k, a1 = 3.2 * k, c0 = 1.45 * k, c1 = 2.6 * k;
   cok([[-L - .5 * k, -G - .5 * k], [L + .5 * k, -G - .5 * k], [L + .5 * k, G + .5 * k], [-L - .5 * k, G + .5 * k]].map(([f, s]) => n(f, s, 0)), '#000', .28);

@@ -89,8 +89,8 @@ function DurakEkrani({ iz: rayda, hatIz, $, esc, ekr, boya, sigdir, Motor, kucul
     e.innerHTML = `<span class="r">${esc(H[b.hat]?.ad || b.hat)}</span><span class="nereye">${esc(b.varis)}</span><span class="kac"><b></b><small></small></span><div class="serit"><i class="ray"></i>${Array.from({ length: 8 }, (_, i) => `<i class="nk" style="left:${i / 8 * 100}%"></i>`).join('')}<i class="ben"></i><span class="oto">${b.hat === 'VAPUR' ? VAP : b.tarife ? TREN : OTO}</span></div><span class="nerde"></span><span class="cik"></span>`;
     el.set(b.id, e); return e;
   }
-  const hedefi = b => b.tarife ? !b.bekliyor && { tren: b.id } : b.g && !b.geldi && !b.bekliyor ? { hat: b.hat, yon: b.yon, durakta: b.id, g: b.g, s: b.sx } : null;
-  const izle = id => { const b = arac.get(id), h = b && hedefi(b); if (h) tkp(h); else if (b?.yer) sigdir([[b.yer[0] - .003, b.yer[1] - .004], [b.yer[0] + .003, b.yer[1] + .004]]); };
+  const hedefi = b => b.tarife ? { tren: b.id } : { hat: b.hat, yon: b.yon, durakta: b.id, g: b.g, s: b.g ? b.sx : undefined, la: b.la, lo: b.lo };
+  const izle = id => { const b = arac.get(id), h = b && hedefi(b); if (h) tkp(h, () => sigdir([[b.la - .003, b.lo - .004], [b.la + .003, b.lo + .004]])); };
   const yazi = (n, t) => { if (n.textContent !== t) { n.textContent = t; return true; } };
   function kartlar(t) {
     const kutu = $('araclar'), l = [...arac.values()].filter(b => !suz || b.hat === suz).sort((a, b) => a.dk - b.dk).slice(0, 8), canli = new Set(l.map(b => b.id));

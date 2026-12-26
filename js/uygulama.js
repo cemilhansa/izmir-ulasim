@@ -94,8 +94,8 @@ const vur=(x,y,f,r=26)=>vurus.push([x,y,f,r]),takipYer=()=>{const [a,b]=takip.ye
 const takipBe=()=>{if(!uc.ac)return 0;if(duzBe)return uc.be;const [a,b]=takip.yon();return Math.hypot(a,b)<5?uc.be:Math.atan2(a,b)+Math.PI};
 const takipBagla=v=>{bagli=v;$('tdon').hidden=v||!takip?.acik};
 const takipUc=ms=>ucus(()=>({c:takipYer(),z:uc.ac?(takip.durum().tarife?.95:1.35):.6,fi:uc.ac?YATIK:0,be:takipBe()}),ms);
-async function takipAc(h){if(!h||!takip)return;const ilk=!takip.acik;if(ilk){mentese();tOnce={c:yerM(...uc.P),z:bak.z,be:uc.be,ac:uc.ac,sy:$('panel').scrollTop}}
- if(!await takip.ac(h)){if(ilk)tOnce=null;return}canli.elle();duzBe=false;takipBagla(true);$('sor').hidden=true;
+async function takipAc(h,olmazsa){if(!h||!takip)return;const ilk=!takip.acik;if(ilk){mentese();tOnce={c:yerM(...uc.P),z:bak.z,be:uc.be,ac:uc.ac,sy:$('panel').scrollTop}}
+ if(!await takip.ac(h)){if(ilk)tOnce=null;olmazsa?.();return}canli.elle();duzBe=false;takipBagla(true);$('sor').hidden=true;
  if(U3&&ilk){uc.ac=true;$('uc').setAttribute('aria-pressed',true)}
  if(ilk){menuAc();document.body.classList.add('takipte');$('takip').hidden=false;$('panel').scrollTop=0;belir($('takip'),26);tSon=performance.now();requestAnimationFrame(takipDon);$('tbitir').focus({preventScroll:true})}
  takipUc(ilk?1500:1100)}
@@ -193,7 +193,7 @@ const hatDosya=new Map(),guzergahAl=async(hat,yon)=>{if(!hatDosya.has(hat))hatDo
  const p=(await hatDosya.get(hat))[yon];if(!p)return null;const s=[0];for(let i=1;i<p.length;i++)s.push(s[i-1]+Motor.mesafe(...p[i-1],...p[i]));return{p,s}};
 const izdusum=(g,la,lo,en=1e12)=>{let m=1e9,r=0;for(let i=1;i<g.p.length;i++){if(g.s[i-1]>en)break;const [a,b]=g.p[i-1],[c,d]=g.p[i],dx=(c-a)*111200,dy=(d-b)*87200,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((la-a)*111200*dx+(lo-b)*87200*dy)/L)):0,u=Math.hypot((la-a)*111200-t*dx,(lo-b)*87200-t*dy);if(u<m){m=u;r=g.s[i-1]+t*Math.sqrt(L)}}return[r,m]};
 const nokta=(g,s)=>{let a=0,b=g.s.length-1;while(b-a>1){const m=a+b>>1;g.s[m]<=s?a=m:b=m}const t=Math.max(0,Math.min(1,(s-g.s[a])/(g.s[b]-g.s[a]||1)));return[g.p[a][0]+t*(g.p[b][0]-g.p[a][0]),g.p[a][1]+t*(g.p[b][1]-g.p[a][1])]};
-const ortak={vur,trenCiz,tkp:h=>takipAc(h),seferAl:async()=>{if(!Motor.otobusVar())otoAl();await otoIs},oto3,uc,$,esc,ekr,boya,sigdir,kucult,oku,yaz,guzergahAl,izdusum,nokta},hatlar=HatEkrani(ortak);
+const ortak={vur,trenCiz,tkp:(h,o)=>takipAc(h,o),seferAl:async()=>{if(!Motor.otobusVar())otoAl();await otoIs},oto3,uc,$,esc,ekr,boya,sigdir,kucult,oku,yaz,guzergahAl,izdusum,nokta},hatlar=HatEkrani(ortak);
 const canli=DurakEkrani({...ortak,yakinlik:()=>bak.z,iz:(a,b,f)=>H_.arada(a,b,f),hatIz:l=>H_.iz(l),Motor});
 // Telefonda menü aşağı sürüklenince iner, harita büyür. Görünen alanın ortasındaki yer ortada kalır.
 {const pn=$('panel'),tut=$('tut'),mobil=()=>innerWidth<=680;let anim=0,bas=null;

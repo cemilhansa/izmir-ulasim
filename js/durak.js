@@ -115,7 +115,7 @@ function DurakEkrani({ iz: rayda, hatIz, $, esc, ekr, boya, sigdir, Motor, kucul
     const hatlar = [...new Set([...arac.values()].map(b => b.hat))].sort((a, b) => String(a).localeCompare(b, 'tr', { numeric: true })); if (suz && !hatlar.includes(suz)) hatlar.push(suz);
     const im = hatlar.join() + suz; if ($('hatlar').dataset.im !== im) { $('hatlar').dataset.im = im; $('hatlar').innerHTML = hatlar.length > 1 || suz ? `<button data-h="" aria-pressed="${!suz}">Tüm hatlar</button>` + hatlar.map(h => `<button data-h="${esc(h)}" aria-pressed="${suz === h}">${esc(H[h]?.ad || h)}</button>`).join('') : ''; }
     yazi($('yokk'), l.length ? '' : !veri ? (hata ? 'Belediyenin canlı servisi yanıt vermiyor. İnternetin açıksa birazdan düzelir, sayfa kendisi yeniden dener.' : 'Araçlar aranıyor…') : suz ? `${H[suz]?.ad || suz} şu an yaklaşmıyor.` : sec.kod ? 'Şu an bu durağa yaklaşan otobüs görünmüyor.' : ekran.bos);
-    const durum = !sec.kod ? 'Tarifeye göre. Rötar görünmez.' : !veri ? (hata ? 'Canlı veriye ulaşılamıyor.' : 'Bağlanıyor…') : Date.now() - sonIyi > 60000 ? 'Bağlantı koptu, son bilinen konumlar.' : 'Canlı. 15 saniyede bir yenilenir.';
+    const durum = !sec.kod ? 'Tarifeye göre. Rötar görünmez.' : !veri ? (hata ? 'Canlı veriye ulaşılamıyor.' : 'Bağlanıyor…') : Date.now() - sonIyi > 60000 ? 'Bağlantı koptu, son bilinen konumlar.' : 'Canlı. Aradaki hareket tahmin.';
     yazi($('durum'), durum); $('durum').dataset.m = !sec.kod ? 'tarife' : veri && Date.now() - sonIyi < 60000 ? 'canli' : 'yok';
   }
 

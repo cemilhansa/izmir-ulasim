@@ -17,8 +17,8 @@ function Takip({ $, esc, Motor, D, iz, guzergahAl, izdusum, nokta, hatlar, canli
   function otobusS(t) {
     const g = T.g, l = hatlar.araclar(T.hat); if (l) { let a = l.find(b => b.id === T.oid); // durak servisi plaka, hat servisi iç numara verir: aynı yöndeki en yakın araç eşlenir
       if (!a) { const y = l.filter(b => b.y === T.yon && !(T.oid === undefined && T.s === null)).map(b => [Math.abs(b.s - T.s), b]).sort((p, q) => p[0] - q[0])[0]; if (y && y[0] < 600) { a = y[1]; T.oid = a.id; } }
-      if (a) { T.son = t; return a.s; } }
-    const b = T.durakta && canli.arac(T.durakta); if (b && b.sx !== undefined && !b.geldi) { T.son = Math.max(T.son, b.kayip ? b.kayip : t); return b.sx; }
+      if (a) { T.son = t; T.yas = (performance.now() - a.t) / 1000; return a.s; } }
+    const b = T.durakta && canli.arac(T.durakta); if (b) T.yas = t - b.gps; if (b && b.sx !== undefined && !b.geldi) { T.son = Math.max(T.son, b.kayip ? b.kayip : t); return b.sx; }
     if (b && !b.geldi) { const s = yolda(g, b.la, b.lo); if (s !== null) { T.son = Math.max(T.son, b.kayip ? b.kayip : t); return Math.min(g.s.at(-1), s + (b.bekliyor ? 0 : HV * Math.min(60, Math.max(0, t - b.gps)))); } } // durak güzergâhtan uzaksa ya da yol geç indiyse otobüsün kendi konumu
     return T.s;
   }
@@ -47,13 +47,13 @@ function Takip({ $, esc, Motor, D, iz, guzergahAl, izdusum, nokta, hatlar, canli
     e.innerHTML = `<div class="tbas"><span class="r">${esc(T.ad)}</span><span class="nereye">${esc(T.nereye)} yönü</span><button id="tbitir">Bitir</button></div>
 <p class="tdurum" data-m="${T.tarife ? 'tarife' : 'canli'}"></p>
 ${T.d ? `<div class="tsira"><div><span id="tet">Sıradaki durak</span><h1 id="tad"></h1></div><strong id="tdk"></strong></div><div class="tyol"><i></i><i class="dolu"></i><b></b><b class="ikinci"></b><span>${T.tarife ? OKLAR.tren : OKLAR.oto}</span></div>
-<p id="tin" role="status"></p><ol id="tliste">${T.d.map((d, i) => `<li><button data-i="${i}"><span>${esc(d.ad)}</span><em></em></button></li>`).join('')}</ol>` : `<p class="dip">${T.durakYok ? 'Bu hattın durak sırası yok, yalnız konumu izlenebilir.' : 'Duraklar yükleniyor…'}</p>`}`;
+<p id="tin" role="status"></p><ol id="tliste">${T.d.map((d, i) => `<li><button data-i="${i}"><span>${esc(d.ad)}</span><em></em></button></li>`).join('')}</ol>` : `<p class="dip">${T.durakYok ? 'Belediyenin verisinde bu yönün durak sırası yok. Otobüsü haritadan izleyebilirsin.' : 'Duraklar yükleniyor…'}</p>`}`;
     $('tbitir').onclick = () => api.bitir(); if (T.d) $('tliste').onclick = x => { const b = x.target.closest('button'); if (!b) return; const i = +b.dataset.i; T.in = T.in === i ? -1 : i; T.uyari = false; T.onS = -1; panel(); }; T.onS = -1; panel();
   }
   const yazi = (n, t) => { if (n.textContent !== t) { n.textContent = t; return true; } }, dkY = (x, y) => (T.tarife ? '' : '≈ ') + Math.max(y ? 0 : 1, Math.round(x)) + ' dk';
   function panel() {
     const e = $('takip'), t = Date.now() / 1000, eski = !T.tarife && t - T.son > 60; T.eski = eski;
-    yazi(e.querySelector('.tdurum'), T.tarife ? 'Tarifeye göre. Rötar görünmez.' : eski ? 'Konum gelmiyor, son bilinen yer.' : 'Canlı konum. Dakikalar tahmini.'); e.querySelector('.tdurum').dataset.m = T.tarife ? 'tarife' : eski ? 'yok' : 'canli';
+    yazi(e.querySelector('.tdurum'), T.tarife ? 'Tarifeye göre. Rötar görünmez.' : eski ? 'Konum gelmiyor, son bilinen yer.' : T.yas > 75 ? `Son konum ${Math.round(T.yas / 60)} dk önce, arası tahmin.` : 'Canlı konum. Dakikalar tahmini.'); e.querySelector('.tdurum').dataset.m = T.tarife ? 'tarife' : eski ? 'yok' : 'canli';
     if (!T.d) return; const i = sirada(), bitti = son(), d = T.d[i], k = dkKalan(i);
     yazi($('tet'), bitti ? 'Son durak' : i === 0 ? 'İlk durak' : 'Sıradaki durak');
     if (yazi($('tad'), d.ad) && T.onS >= 0 && !az.matches) $('tad').animate([{ transform: 'translateY(40%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
@@ -77,7 +77,7 @@ ${T.d ? `<div class="tsira"><div><span id="tet">Sıradaki durak</span><h1 id="ta
   function ciz(cx, yazilar, m) {
     const g = T.g, a = T.s, kes = (x, y) => [nokta(g, x), ...g.p.filter((_, i) => g.s[i] > x && g.s[i] < y), nokta(g, y)], cizgi = (l, c, w, s = 1) => { cx.globalAlpha = s; cx.beginPath(); l.forEach((p, i) => i ? cx.lineTo(...ekr(...p)) : cx.moveTo(...ekr(...p))); cx.strokeStyle = c; cx.lineWidth = w; cx.stroke(); cx.globalAlpha = 1; };
     cx.lineJoin = cx.lineCap = 'round'; const L = g.s.at(-1), i = T.d ? sirada() : 0, dur = T.d ? T.d.map((d, j) => [d, j, ekr(...nokta(g, d.s))]).filter(([, , p]) => p[0] > -60 && p[1] > -20 && p[0] < innerWidth + 60 && p[1] < innerHeight) : [];
-    cx.font = '700 14px Onest,system-ui,sans-serif'; const ad = dur.filter(([, j]) => m > .12 && j >= i || j === i || j === T.in).map(([d, j, [x, y]]) => [d.ad, x + 14, y + 5, cx.measureText(d.ad).width, j]).filter((q, n, l) => q[4] === i || q[4] === T.in || !l.some((r, k) => k < n && Math.abs(r[2] - q[2]) < 20 && Math.abs(r[1] - q[1]) < 90)), ben = ekr(...yer());
+    cx.font = '700 14px Onest,system-ui,sans-serif'; const ad = dur.filter(([, j]) => m > .12 && j >= i || j === i || j === T.in).map(([d, j, [x, y]]) => { const w = cx.measureText(d.ad).width; return [d.ad, x + 14 + w > innerWidth - 66 && x > w + 20 ? x - 14 - w : x + 14, y + 5, w, j]; }).filter((q, n, l) => q[4] === i || q[4] === T.in || !l.some((r, k) => k < n && Math.abs(r[2] - q[2]) < 20 && Math.abs(r[1] - q[1]) < 90)), ben = ekr(...yer());
     yazilar([[ben[0] - 30, ben[1] - 40, 60, 60], ...ad.map(q => [q[1], q[2] - 14, q[3], 18])]);
     cizgi(kes(0, a), T.renk, 5, .3); cizgi(kes(a, L), '#fff', 10); cizgi(kes(a, L), T.renk, 6);
     for (const [, j, p] of dur) { cx.beginPath(); cx.arc(...p, j === i || j === T.in ? 8 : 5, 0, 7); cx.fillStyle = j === T.in ? '#d01462' : '#fff'; cx.fill(); cx.strokeStyle = j < i ? '#8a94a3' : j === T.in ? '#fff' : T.renk; cx.lineWidth = 3; cx.stroke(); }

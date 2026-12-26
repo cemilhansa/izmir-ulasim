@@ -22,7 +22,7 @@ Hangi durağın hangi yönde olduğu da yayımlanmıyor; durak-hat listesi, güz
 
 ## Araç takibi
 
-Haritada ya da listede bir araca basınca kamera ona uçar ve peşinden gider; panelde sıradaki durak, kalan duraklar ve seçilirse inilecek durak görünür. Otobüs, hat konum servisinden canlı izlenir (15 saniyede bir); iki konum arası ölçülen hızla tahmin edilir. Durak servisi plaka, hat servisi iç numara verdiği için durakta basılan otobüs, aynı yönde 600 m içindeki en yakın araçla eşlenir. 26 Aralık 2026 akşamı iki ölçümde otobüslerin yaklaşık üçte ikisi eşlendi; eşlenmeyen otobüs durağa varana kadar durak verisiyle izlenir, sonra panel konumun gelmediğini yazar. Metro, tramvay, İZBAN ve vapur tarifeye göre yürür, rötar görünmez.
+Haritada ya da listede bir araca basınca kamera ona uçar ve peşinden gider; panelde sıradaki durak, kalan duraklar ve seçilirse inilecek durak görünür. Otobüs, hat konum servisinden canlı izlenir (sorgu 15 saniyede bir, ama belediyenin konumu bazen 1-2 dakikada bir değişiyor); arada araç, ölçülen medyan hızın altında bir hızla ilerletilir ve panel son konumun yaşını yazar. 26 Aralık 2026 akşamı 257 kayıtta konumun ulaştığı andaki yaşı: medyan 67 sn, %90 103 sn. Durak servisi plaka, hat servisi iç numara verdiği için durakta basılan otobüs, aynı yönde 600 m içindeki en yakın araçla eşlenir. 26 Aralık 2026 akşamı iki ölçümde otobüslerin yaklaşık üçte ikisi eşlendi; eşlenmeyen otobüs durağa varana kadar durak verisiyle izlenir, sonra panel konumun gelmediğini yazar. Metro, tramvay, İZBAN ve vapur tarifeye göre yürür, rötar görünmez.
 
 ## 3B görünüm
 

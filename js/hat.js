@@ -12,7 +12,7 @@ function HatEkrani({ $, esc, ekr, boya, sigdir, kucult, oku, yaz, guzergahAl, iz
     for (const x of l) { const y = 1 - x.Yon, la = say(x.KoorX), lo = say(x.KoorY), r = g[y]; if (!r || !(la > 37 && la < 40)) continue; const [s, u] = izdusum(r, la, lo); if (u < 150) gr.set(x.OtobusId, { y, s }); }
     for (const [id, n] of gr) {
       const b = arac.get(id);
-      const t = performance.now(); if (b && b.y === n.y && Math.abs(n.s - b.h) < 4000) { if (n.s !== b.h) { b.v = Math.max(0, Math.min(14, (n.s - b.h) / Math.max(5, (t - b.t) / 1000))); b.h = n.s; b.t = t; } } else arac.set(id, { id, y: n.y, s: n.s, h: n.s, v: 0, t });
+      const t = performance.now(); if (b && b.y === n.y && Math.abs(n.s - b.h) < 4000) { if (n.s !== b.h) { b.h = n.s; b.t = t; } } else arac.set(id, { id, y: n.y, s: n.s, h: n.s, t });
     }
     for (const id of arac.keys()) if (!gr.has(id)) arac.delete(id);
   }
@@ -53,7 +53,7 @@ function HatEkrani({ $, esc, ekr, boya, sigdir, kucult, oku, yaz, guzergahAl, iz
     if (!acik && !arka) { donuyor = false; return; } requestAnimationFrame(don); if (document.hidden) return;
     const dt = Math.min(.1, (z - son) / 1000 || 0); son = z;
     if (sec && (g[0] || g[1]) && Date.now() - sonCek > 15000) cek();
-    let oynadi = false; for (const b of arac.values()) { const L = g[b.y].s.at(-1), h = Math.min(L, b.h + (az.matches ? 0 : b.v * .8 * Math.min(18, (z - b.t) / 1000))), f = h - b.s; // yeni konum gelene kadar ölçülen hızla ilerler, küçük geri düzeltmede durup bekler
+    let oynadi = false; for (const b of arac.values()) { const L = g[b.y].s.at(-1), h = Math.min(L, b.h + (b.h < 40 || b.h > L - 60 ? 0 : 3.2 * Math.min(75, (z - b.t) / 1000))), f = h - b.s; // Belediyenin konumu dakikada bir gelebiliyor: arada, ölçülen medyan hızın (4,64 m/sn) altında bir hızla ilerler; küçük geri düzeltmede durup bekler
       if (f > .5 || f < -80) { b.s = az.matches ? h : b.s + f * (1 - Math.exp(-dt / 2.5)); oynadi = true; } }
     if (oynadi) boya();
   }

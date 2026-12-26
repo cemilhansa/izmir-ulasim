@@ -145,7 +145,7 @@ function DurakEkrani({ iz: rayda, hatIz, $, esc, ekr, boya, sigdir, Motor, kucul
     for (const b of l) { const vapur = b.hat === 'VAPUR', [x, y] = vapur ? ekr(...b.yer) : oto3(cx, b.yer, b.ileri || b.iz?.[1], renk(b.hat)), m = H[b.hat]?.ad || b.hat, w = Math.max(34, cx.measureText(m).width + 16); cx.beginPath(); cx.roundRect(x - w / 2, y - 14, w, 28, 9); cx.fillStyle = renk(b.hat); cx.fill(); cx.strokeStyle = '#fff'; cx.lineWidth = 3; cx.stroke(); cx.fillStyle = '#fff'; cx.fillText(m, x, y + 5); }
     cx.textAlign = 'start';
   }
-  const cerceve = () => { if (uc.ac) { const n = [[sec.lat - .0022, sec.lon - .0028], [sec.lat + .0022, sec.lon + .0028]], y = [...arac.values()].filter(b => b.yer && (!suz || b.hat === suz) && Motor.mesafe(sec.lat, sec.lon, ...b.yer) < 900).sort((a, b) => a.dk - b.dk)[0]; if (y) n.push(y.yer); return sigdir(n); }
+  const cerceve = () => { if (uc.ac) { const n = [[sec.lat - .0022, sec.lon - .0028], [sec.lat + .0022, sec.lon + .0028]], y = [...arac.values()].filter(b => b.yer && (!suz || b.hat === suz) && Motor.mesafe(sec.lat, sec.lon, ...b.yer) < 1500).sort((a, b) => a.dk - b.dk)[0]; if (y) n.push(y.yer); return sigdir(n); }
     const n = [[sec.lat - .006, sec.lon - .008], [sec.lat + .006, sec.lon + .008]]; for (const b of [...arac.values()].filter(b => b.yer && (!suz || b.hat === suz)).sort((a, b) => a.dk - b.dk).slice(0, 3)) if (Motor.mesafe(sec.lat, sec.lon, ...b.yer) < 6000) n.push(b.yer); sigdir(n); };
 
   /* durak seçimi */

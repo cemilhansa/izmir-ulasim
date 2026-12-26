@@ -51,7 +51,7 @@ return vec4((2.*uP.x/uE.x-1.)*w+2.*u/uE.x,-((2.*uP.y/uE.y-1.)*w+2.*(v*uA.z-h*uA.
     if (g.yeni || api.dokuEski) { api.dokuEski = false; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, g.taban); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
     const b = g.tb, c = Math.cos(b.be), s = Math.sin(b.be), q = []; for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const u = (i - .5) * b.w / b.z, v = (j - .5) * b.h / b.z; q.push(...kay(b.x + u * c + v * s, b.y - u * s + v * c), i, j); }
     gl.enableVertexAttribArray(0); gl.bindBuffer(gl.ARRAY_BUFFER, dortgen); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(q), gl.STREAM_DRAW); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    const boy = Math.max(0, Math.min(1, (z - .12) / .1)) * g.t; api.bina = 0; if (!boy) return; if (!liste) listeAl();
+    const boy = Math.max(0, Math.min(1, (z - .09) / .07)) * g.t; api.bina = 0; if (!boy) return; if (!liste) listeAl();
     // ekrandaki hücreler; en çok 30, ortaya yakın olanlar önce
     const xs = g.kose.map(k => k[0]), ys = g.kose.map(k => k[1]), lo = x => (x / 87200 + 27) * 100, la = y => (38.42 - y / 111200) * 100, l = [];
     for (let i = Math.floor(la(Math.max(...ys))); i <= la(Math.min(...ys)); i++) for (let j = Math.floor(lo(Math.min(...xs))); j <= lo(Math.max(...xs)); j++) if (liste?.has(i + '_' + j)) l.push([i + '_' + j, X(j / 100), Y(i / 100)]);

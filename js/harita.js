@@ -10,10 +10,10 @@ function Harita(X, Y) {
   }
   const yol = (h, k) => { if (!h.p[k]) { const p = new Path2D(); if (h.y[k]) for (const s of h.y[k].split(';')) cizgi(p, s); h.p[k] = p; } return h.p[k]; };
   // cx: çizilecek tuval, m: piksel/metre, r: ekran yoğunluğu, R: renkler
-  function ciz(cx, bak, W, H, r, R) {
-    const m = bak.z, x0 = bak.x - W / 2 / m, x1 = bak.x + W / 2 / m, y0 = bak.y - H / 2 / m, y1 = bak.y + H / 2 / m;
+  function ciz(cx, bak, W, H, r, R, be = 0) {
+    const m = bak.z, c = Math.cos(be), s_ = Math.sin(be), gx = (W * Math.abs(c) + H * Math.abs(s_)) / 2 / m, gy = (W * Math.abs(s_) + H * Math.abs(c)) / 2 / m, x0 = bak.x - gx, x1 = bak.x + gx, y0 = bak.y - gy, y1 = bak.y + gy;
     cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = R.kara; cx.fillRect(0, 0, cx.canvas.width, cx.canvas.height);
-    cx.setTransform(r * m, 0, 0, r * m, r * (W / 2 - bak.x * m), r * (H / 2 - bak.y * m)); cx.lineJoin = cx.lineCap = 'round';
+    cx.setTransform(r * m * c, r * m * s_, -r * m * s_, r * m * c, r * (W / 2 - (bak.x * c - bak.y * s_) * m), r * (H / 2 - (bak.x * s_ + bak.y * c) * m)); cx.lineJoin = cx.lineCap = 'round';
     cx.fillStyle = R.orman; cx.fill(orman); cx.fillStyle = R.park; cx.fill(park);
     cx.fillStyle = R.deniz; cx.fill(deniz); cx.fill(su); cx.strokeStyle = R.kiyi; cx.lineWidth = 1 / m; cx.stroke(kiyi);
     const g = hucre.filter(h => h.x1 > x0 && h.x0 < x1 && h.y1 > y0 && h.y0 < y1), kal = Math.max(0, Math.log2(m / .02));
@@ -23,7 +23,7 @@ function Harita(X, Y) {
     cx.setTransform(r, 0, 0, r, 0, 0);
   }
   // Yer ve cadde adları; dolu: üstüne yazılmayacak kutular
-  function yazilar(cx, ekr, m, W, H, R, dolu) {
+  function yazilar(cx, ekr, m, W, H, R, dolu, aci) { // aci: yatık haritada caddenin ekrandaki açısı
     const bos = (x, y, w, h) => x > 2 && y > 2 && x + w < W - 2 && y + h < H - 2 && !dolu.some(d => x < d[0] + d[2] + 4 && x + w + 4 > d[0] && y < d[1] + d[3] + 3 && y + h + 3 > d[1]);
     cx.lineJoin = 'round'; cx.textAlign = 'center';
     const yaz = (t, x, y, f, c, a) => { cx.save(); cx.translate(x, y); if (a) cx.rotate(a); cx.font = f; cx.lineWidth = 3.5; cx.strokeStyle = R.hale; cx.strokeText(t, 0, 0); cx.fillStyle = c; cx.fillText(t, 0, 0); cx.restore(); };
@@ -36,7 +36,7 @@ function Harita(X, Y) {
     }
     if (m > .09) for (const [n, s, la, lo, a] of V.ad) {
       if (s === 3 && m < .16) continue; const [x, y] = ekr(la, lo); if (x < 0 || y < 0 || x > W || y > H) continue;
-      cx.font = '500 13px Onest,system-ui,sans-serif'; const w = cx.measureText(n).width, c = a > Math.PI / 2 ? a - Math.PI : a < -Math.PI / 2 ? a + Math.PI : a, bw = Math.abs(Math.cos(c)) * w + 12, bh = Math.abs(Math.sin(c)) * w + 14;
+      cx.font = '500 13px Onest,system-ui,sans-serif'; const e = aci ? aci(la, lo, a) : a, w = cx.measureText(n).width, c = e > Math.PI / 2 ? e - Math.PI : e < -Math.PI / 2 ? e + Math.PI : e, bw = Math.abs(Math.cos(c)) * w + 12, bh = Math.abs(Math.sin(c)) * w + 14;
       if (!bos(x - bw / 2, y - bh / 2, bw, bh)) continue; dolu.push([x - bw / 2, y - bh / 2, bw, bh]); yaz(n, x, y + 4, cx.font, R.yazi2, c);
     }
     cx.textAlign = 'start';

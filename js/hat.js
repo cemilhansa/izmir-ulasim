@@ -2,7 +2,7 @@
 // Belediyenin hat servisinde iki tuhaflık var (26 Aralık 2026'da 40 hatta ölçüldü):
 //  1. Yon alanı güzergâh verisinin tersi: Yon 0 = dönüş, Yon 1 = gidiş.
 //  2. Aynı otobüs eski konumlarıyla birkaç kez gelebiliyor. Güzergâh üzerindeki son kayıt, hareketlerin %98'inde doğru olanıydı.
-function HatEkrani({ $, esc, ekr, boya, sigdir, kucult, oku, yaz, guzergahAl, izdusum, nokta }) {
+function HatEkrani({ $, esc, ekr, boya, sigdir, kucult, oku, yaz, guzergahAl, izdusum, nokta, oto3, uc: uB }) {
   const URL_ = 'https://openapi.izmir.bel.tr/api/iztek/hatotobuskonumlari/', RENK = ['#0d47a1', '#c2185b'];
   const az = matchMedia('(prefers-reduced-motion:reduce)');
   let O, sec = null, acik = false, arac = new Map(), yon = null, g = {}, sonCek = 0, sonIyi = 0, bekle = false, hata = false, son = 0, no = 0;
@@ -56,12 +56,13 @@ function HatEkrani({ $, esc, ekr, boya, sigdir, kucult, oku, yaz, guzergahAl, iz
     if (oynadi) boya();
   }
   function ciz(cx, yazilar) {
-    const l = sec ? gor() : [], P = l.map(b => ekr(...nokta(g[b.y], b.s)));
+    const l = sec ? gor() : [], P = l.map(b => oto3(null, nokta(g[b.y], b.s)));
     yazilar(P.map(([x, y]) => [x - 24, y - 16, 48, 32])); cx.lineJoin = cx.lineCap = 'round';
     for (const y of [1, 0]) if (g[y] && (yon === null || yon === y)) for (const [c, w] of [['#fff', 7], [RENK[y], 4]]) { cx.beginPath(); g[y].p.forEach((p, i) => i ? cx.lineTo(...ekr(...p)) : cx.moveTo(...ekr(...p))); cx.strokeStyle = c; cx.lineWidth = w; cx.stroke(); }
     cx.font = '700 14px Onest,system-ui,sans-serif'; cx.textAlign = 'center';
+    if (uB.fi) [...l].sort((a, b) => ekr(...nokta(g[a.y], a.s))[1] - ekr(...nokta(g[b.y], b.s))[1]).forEach(b => oto3(cx, nokta(g[b.y], b.s), nokta(g[b.y], b.s + 15), RENK[b.y]));
     l.forEach((b, i) => { const [x, y] = P[i], w = Math.max(34, cx.measureText(sec[0]).width + 16), a = nokta(g[b.y], b.s), c = nokta(g[b.y], b.s + 60), [ax, ay] = ekr(...a), [bx, by] = ekr(...c), t = Math.atan2(by - ay, bx - ax);
-      cx.save(); cx.translate(x, y); if (bx !== ax || by !== ay) { cx.rotate(t); cx.beginPath(); cx.moveTo(w / 2 + 11, 0); cx.lineTo(8, -13); cx.lineTo(8, 13); cx.closePath(); cx.fillStyle = RENK[b.y]; cx.strokeStyle = '#fff'; cx.lineWidth = 3; cx.stroke(); cx.fill(); } cx.restore();
+      cx.save(); cx.translate(x, y); if (!uB.fi && (bx !== ax || by !== ay)) { cx.rotate(t); cx.beginPath(); cx.moveTo(w / 2 + 11, 0); cx.lineTo(8, -13); cx.lineTo(8, 13); cx.closePath(); cx.fillStyle = RENK[b.y]; cx.strokeStyle = '#fff'; cx.lineWidth = 3; cx.stroke(); cx.fill(); } cx.restore();
       cx.beginPath(); cx.roundRect(x - w / 2, y - 14, w, 28, 9); cx.fillStyle = RENK[b.y]; cx.strokeStyle = '#fff'; cx.lineWidth = 3; cx.stroke(); cx.fill(); cx.fillStyle = '#fff'; cx.fillText(sec[0], x, y + 5); });
     cx.textAlign = 'start';
   }
@@ -73,7 +74,7 @@ function HatEkrani({ $, esc, ekr, boya, sigdir, kucult, oku, yaz, guzergahAl, iz
     $('hatYon').onclick = e => { const b = e.target.closest('button'); if (b) { yon = b.dataset.y === '' ? null : +b.dataset.y; liste(); cerceve(); } };
     $('hatOto').onclick = e => { const b = arac.get(+e.target.closest('button')?.dataset.id); if (b) { const [la, lo] = nokta(g[b.y], b.s); sigdir([[la - .004, lo - .005], [la + .004, lo + .005]]); } };
   }
-  return { kur, ciz, cerceve, sec: hatSec, get acik() { return acik; }, kapat() { acik = false; },
+  return { kur, ciz, cerceve, odak() { const b = sec && gor()[0]; if (!b) return; const [la, lo] = nokta(g[b.y], b.s); sigdir([[la - .003, lo - .004], [la + .003, lo + .004]]); }, sec: hatSec, get acik() { return acik; }, kapat() { acik = false; },
     ac() { acik = true; son = 0; requestAnimationFrame(don); if (sec && (g[0] || g[1])) { cerceve(); cek(); } else { const h = sec?.[0] || oku('hat', null); cerceve(); if (h) hatSec(h); } },
     ozet: () => sec ? `${sec[0]}: ${sonIyi ? gor().length + ' otobüs yolda' : 'canlı veri bekleniyor'}` : 'Hatlar',
     durum: () => ({ sec, g, arac: [...arac.values()], sonIyi, hata }) };

@@ -20,6 +20,10 @@ Belediye her seferin yalnız ilk duraktan kalkışını ve toplam süresini yay�
 
 Hangi durağın hangi yönde olduğu da yayımlanmıyor; durak-hat listesi, güzergâh çizgisi ve yolun sağında olma kuralıyla çıkarıldı. Canlı servisten toplanan 3.799 kayıtla karşılaştırıldı: 55'i uymuyor. Kayıtları kullanmadan, yalnız kuralla bakılan hatlarda uymayanların oranı yaklaşık %5. Yönü belirsiz kalan 150 ara durak listeden çıkarıldı.
 
+## 3B görünüm
+
+Haritadaki **3B** düğmesi haritayı yatırır, binaları ve otobüsleri üç boyutlu gösterir. Binaların yeri OpenStreetMap ve Microsoft verisinden (Overture 2026-12-16.0) gelir. 454 bin binanın yalnız 2 bin kadarında yükseklik ya da kat bilgisi var; kalanların yüksekliği taban alanına ve mahallenin sıklığına bakılarak **tahmin edilir**. Bina verisi 1/100 derecelik parçalar hâlinde, yalnız ekranda görünen yer için iner. Üretmek için: `mkdir bina && python3 araclar/bina_indir.py && python3 araclar/bina.py veri/bina`.
+
 ## Çalıştırma
 Derleme adımı yok, dosyalar olduğu gibi çalışır.
 
@@ -29,6 +33,7 @@ node test/rota.js             # rota ve ücret tutarlılığı
 node test/rota.js 1 oto       # aynısı, otobüslerle
 node test/yolbul.js           # Yol bul ekranı (Playwright gerekir)
 node test/widget.js           # iPhone widget'ı, taklit Scriptable ile
+node test/uc.js               # 3B görünüm (Playwright gerekir)
 node test/kesinti.js          # servis yokken davranış (Playwright gerekir)
 node test/canli.js            # gerçek servisle deneme (Playwright ve internet gerekir)
 ```

@@ -8,9 +8,9 @@
 <link rel="icon" href="simge.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="simge-180.png"><link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="stil.css"></head><body>
-<canvas id="harita" aria-label="İzmir haritası. Dokunarak başlangıç veya varış seçilir."></canvas>
+<canvas id="sahne" aria-hidden="true" hidden></canvas><canvas id="harita" aria-label="İzmir haritası. Dokunarak başlangıç veya varış seçilir."></canvas>
 <p id="hak"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>, <a href="https://overturemaps.org">Overture</a></p>
-<div id="zoom"><button id="yakin" aria-label="Yakınlaştır">+</button><button id="uzak" aria-label="Uzaklaştır">−</button></div>
+<div id="zoom"><button id="yakin" aria-label="Yakınlaştır">+</button><button id="uzak" aria-label="Uzaklaştır">−</button><button id="uc" aria-pressed="false" aria-label="3B görünüm">3B</button><button id="pusula" aria-label="Kuzeyi yukarı al" hidden><svg width="22" height="22" viewBox="0 0 22 22"><path d="M11 2 15 11H7z" fill="#d01462"/><path d="M11 20 7 11h8z" fill="currentColor" opacity=".45"/></svg></button></div>
 <div id="sor" hidden><button id="sorA">Buradan</button><button id="sorB">Buraya</button></div>
 <main id="panel">
  <button id="tut" aria-expanded="true" aria-label="Menüyü gizle, haritayı büyüt"><i></i><span id="tutYazi"></span></button>
@@ -44,7 +44,7 @@
  <section id="detay" hidden></section>
  </div>
  <div id="gorunum" role="group" aria-labelledby="gorAd"><span id="gorAd">Görünüm</span><button data-t="">Otomatik</button><button data-t="light">Açık</button><button data-t="dark">Koyu</button></div>
- <p class="dip" id="kaynak">Resmî bir belediye uygulaması değildir. Otobüsler canlı, metro, tramvay, İZBAN ve vapur tarifeye göre gösterilir. Yol bul ekranındaki otobüs saatleri tarifeden tahmindir. Geliş ve yürüyüş süreleri tahminidir. Sefer, durak ve konum verisi: <a href="https://acikveri.bizizmir.com">İzmir Büyükşehir Belediyesi Açık Veri Portalı</a> (CC BY 4.0), tarifeler 26 Aralık 2026'da alındı. Ücretler 1 Nisan 2026 tarifesi. <a href="https://github.com/cemilhansa/izmir-ulasim">Kaynak kod</a></p>
+ <p class="dip" id="kaynak">Resmî bir belediye uygulaması değildir. Otobüsler canlı, metro, tramvay, İZBAN ve vapur tarifeye göre gösterilir. Yol bul ekranındaki otobüs saatleri tarifeden tahmindir. Geliş ve yürüyüş süreleri tahminidir. 3B görünümde binaların yeri gerçek, yüksekliklerinin neredeyse tamamı tahmindir. Sefer, durak ve konum verisi: <a href="https://acikveri.bizizmir.com">İzmir Büyükşehir Belediyesi Açık Veri Portalı</a> (CC BY 4.0), tarifeler 26 Aralık 2026'da alındı. Ücretler 1 Nisan 2026 tarifesi. <a href="https://github.com/cemilhansa/izmir-ulasim">Kaynak kod</a></p>
 </main>
-<script src="js/motor.js"></script><script src="js/harita.js"></script><script src="js/durak.js"></script><script src="js/hat.js"></script><script src="js/uygulama.js"></script>
+<script src="js/motor.js"></script><script src="js/harita.js"></script><script src="js/uc.js"></script><script src="js/durak.js"></script><script src="js/hat.js"></script><script src="js/uygulama.js"></script>
 </body></html>

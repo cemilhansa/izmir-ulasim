@@ -108,3 +108,5 @@ ol details{padding:4px 0 10px}ol details p{margin:0;color:var(--soluk);font-size
 #hatOto{margin-top:12px}.hoto{display:block;width:100%;min-height:44px;padding:12px 0 12px 16px;border-top:1px solid var(--cizgi);position:relative}.hoto::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:5px;border-radius:3px;background:var(--c)}.hoto b{display:block;font-weight:600}.hoto span{font-size:14px;color:var(--soluk)}
 #hatBos{color:var(--soluk);margin:18px 0}
 #widgetBag{display:flex;align-items:center;min-height:44px;margin-top:8px;color:var(--ink);font-weight:600;font-size:14px;text-underline-offset:3px}
+#sahne{position:fixed;inset:0;width:100%;height:100%}#sahne[hidden],#uc[hidden],#pusula[hidden]{display:none}
+#uc{font-size:15px;font-weight:800}#uc[aria-pressed=true]{background:var(--ink);color:var(--bg)}#pusula{display:grid;place-items:center}

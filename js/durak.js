@@ -1,7 +1,7 @@
 // "Duraktayım" ekranı: durağa gelen araçlar, geri sayım ve harita üzerinde hareket.
 // HV: 26 Aralık 2026 akşamı 19 otobüste ölçülen medyan hız (m/sn). HIZLI: resmî servisin varsaydığı 25 km/s; çıkış önerisinde erken gelme payı.
 // Otobüs: canlı servis. Raylı sistem ve vapur: tarife.
-function DurakEkrani({ iz: rayda, hatIz, $, esc, ekr, boya, sigdir, Motor, kucult, oku, yaz, guzergahAl, izdusum, nokta, yakinlik, HV = 4.64, HIZLI = 6.95 }) {
+function DurakEkrani({ iz: rayda, hatIz, $, esc, ekr, boya, sigdir, Motor, kucult, oku, yaz, guzergahAl, izdusum, nokta, yakinlik, oto3, uc, HV = 4.64, HIZLI = 6.95 }) {
   const URL_ = 'https://acikveriwapi.izmir.bel.tr/AcikVeriEshot/Araclar/DuragaYaklasanOtobusler?durakKodu=';
   const RENK = ['#c2185b', '#00695c', '#4527a0', '#b23c00', '#1b5e20', '#0d47a1', '#8d2f2f', '#6a1b9a'], H = Motor.HATLAR;
   const az = matchMedia('(prefers-reduced-motion:reduce)');
@@ -74,7 +74,7 @@ function DurakEkrani({ iz: rayda, hatIz, $, esc, ekr, boya, sigdir, Motor, kucul
       if (b.tarife) continue;
       const hedef = b.bekliyor ? b.m : Math.max(b.m > 60 ? 25 : 0, b.m - HV * Math.min(120, Math.max(0, t - b.gps)));
       b.k = az.matches ? hedef : b.k + (hedef - b.k) * (1 - Math.exp(-dt / 1.1)); b.dk = b.k / HV / 60; b.nk = b.n * Math.min(1, b.k / b.m || 0);
-      if (b.g) { b.yer = nokta(b.g, Math.max(0, Math.min(b.hs, b.s + (b.m - b.k) * (b.hs - b.s) / (b.m || 1)))); } else b.yer = [b.la, b.lo];
+      if (b.g) { b.yer = nokta(b.g, Math.max(0, Math.min(b.hs, b.s + (b.m - b.k) * (b.hs - b.s) / (b.m || 1)))); b.ileri = nokta(b.g, Math.min(b.hs, b.s + (b.m - b.k) * (b.hs - b.s) / (b.m || 1) + 15)); if (b.ileri[0] === b.yer[0] && b.ileri[1] === b.yer[1]) b.ileri = b.ilSon; else b.ilSon = [b.yer[0] * 2 - b.ileri[0], b.yer[1] * 2 - b.ileri[1]].map((v, i) => 2 * b.yer[i] - v); } else { b.yer = [b.la, b.lo]; b.ileri = [sec.lat, sec.lon]; }
     }
   }
 
@@ -130,7 +130,7 @@ function DurakEkrani({ iz: rayda, hatIz, $, esc, ekr, boya, sigdir, Motor, kucul
   /* harita katmanı */
   function ciz(cx, z, yazilar) {
     if (!sec) return; const e0 = ekr(sec.lat, sec.lon), l = [...arac.values()].filter(b => b.yer && (!suz || b.hat === suz)).sort((a, b) => b.dk - a.dk).slice(-8);
-    yazilar([[e0[0] - 16, e0[1] - 16, 32, 32], ...l.map(b => { const [x, y] = ekr(...b.yer); return [x - 24, y - 16, 48, 32]; })]);
+    yazilar([[e0[0] - 16, e0[1] - 16, 32, 32], ...l.map(b => { const [x, y] = oto3(null, b.yer); return [x - 24, y - 16, 48, 32]; })]);
     cx.lineJoin = cx.lineCap = 'round';
     for (const b of l) {
       let iz = b.iz; if (b.g) { const a = b.s + (b.m - b.k) * (b.hs - b.s) / (b.m || 1); iz = [b.yer, ...b.g.p.filter((_, i) => b.g.s[i] > a && b.g.s[i] < b.hs), [sec.lat, sec.lon]]; }
@@ -141,10 +141,12 @@ function DurakEkrani({ iz: rayda, hatIz, $, esc, ekr, boya, sigdir, Motor, kucul
     if (!az.matches) { const f = z / 1800 % 1; cx.beginPath(); cx.arc(...e0, 11 + f * 26, 0, 7); cx.strokeStyle = `rgba(208,20,98,${(1 - f) * .8})`; cx.lineWidth = 3; cx.stroke(); }
     cx.beginPath(); cx.arc(...e0, 11, 0, 7); cx.fillStyle = '#d01462'; cx.fill(); cx.strokeStyle = '#fff'; cx.lineWidth = 4; cx.stroke();
     cx.font = '700 14px Onest,system-ui,sans-serif'; cx.textAlign = 'center';
-    for (const b of l) { const [x, y] = ekr(...b.yer), m = H[b.hat]?.ad || b.hat, w = Math.max(34, cx.measureText(m).width + 16); cx.beginPath(); cx.roundRect(x - w / 2, y - 14, w, 28, 9); cx.fillStyle = renk(b.hat); cx.fill(); cx.strokeStyle = '#fff'; cx.lineWidth = 3; cx.stroke(); cx.fillStyle = '#fff'; cx.fillText(m, x, y + 5); }
+    if (uc.fi) l.sort((a, b) => ekr(...a.yer)[1] - ekr(...b.yer)[1]);
+    for (const b of l) { const vapur = b.hat === 'VAPUR', [x, y] = vapur ? ekr(...b.yer) : oto3(cx, b.yer, b.ileri || b.iz?.[1], renk(b.hat)), m = H[b.hat]?.ad || b.hat, w = Math.max(34, cx.measureText(m).width + 16); cx.beginPath(); cx.roundRect(x - w / 2, y - 14, w, 28, 9); cx.fillStyle = renk(b.hat); cx.fill(); cx.strokeStyle = '#fff'; cx.lineWidth = 3; cx.stroke(); cx.fillStyle = '#fff'; cx.fillText(m, x, y + 5); }
     cx.textAlign = 'start';
   }
-  const cerceve = () => { const n = [[sec.lat - .006, sec.lon - .008], [sec.lat + .006, sec.lon + .008]]; for (const b of [...arac.values()].filter(b => b.yer && (!suz || b.hat === suz)).sort((a, b) => a.dk - b.dk).slice(0, 3)) if (Motor.mesafe(sec.lat, sec.lon, ...b.yer) < 6000) n.push(b.yer); sigdir(n); };
+  const cerceve = () => { if (uc.ac) { const n = [[sec.lat - .0022, sec.lon - .0028], [sec.lat + .0022, sec.lon + .0028]], y = [...arac.values()].filter(b => b.yer && (!suz || b.hat === suz) && Motor.mesafe(sec.lat, sec.lon, ...b.yer) < 900).sort((a, b) => a.dk - b.dk)[0]; if (y) n.push(y.yer); return sigdir(n); }
+    const n = [[sec.lat - .006, sec.lon - .008], [sec.lat + .006, sec.lon + .008]]; for (const b of [...arac.values()].filter(b => b.yer && (!suz || b.hat === suz)).sort((a, b) => a.dk - b.dk).slice(0, 3)) if (Motor.mesafe(sec.lat, sec.lon, ...b.yer) < 6000) n.push(b.yer); sigdir(n); };
 
   /* durak seçimi */
   function favCiz() { $('favlar').innerHTML = fav.map(k => duraklar.find(d => d.key === k)).filter(Boolean).map(d => `<button data-k="${d.key}" aria-pressed="${sec?.key === d.key}">${esc(d.ad)}<small>${esc(d.tur)}</small></button>`).join(''); const v = fav.includes(sec.key); $('yildiz').setAttribute('aria-pressed', v); $('yildiz').setAttribute('aria-label', v ? 'Favorilerden çıkar' : 'Favorilere ekle'); }
@@ -186,5 +188,5 @@ function DurakEkrani({ iz: rayda, hatIz, $, esc, ekr, boya, sigdir, Motor, kucul
     git(k) { const d = duraklar.find(x => x.kod ? String(x.kod) === String(k) : x.mod + ':' + x.ad === k); if (d) sec = d; return !!d; }, suz(h) { suz = h; if (acik) kartlar(simdi()); }, // kullanıcı haritaya dokunduysa görünümü geri alma
     ac() { acik = true; son = 0; durakSec(sec); requestAnimationFrame(don); }, kapat() { acik = false; }, get acik() { return acik; }, ozet() { // kapalı menüde görünen tek satır
       const l = [...document.querySelectorAll('#araclar .arac')].filter(e => !e.hidden && !e.classList.contains('gitti') && e.querySelector('.kac').textContent.trim()).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
-      return l ? l.querySelector('.r').textContent + ' ' + [...l.querySelector('.kac').children].map(x => x.textContent).filter(Boolean).join(' ').toLocaleLowerCase('tr') : ''; }, durum: () => ({ mod, t: simdi(), arac: [...arac.values()] }) };
+      return l ? l.querySelector('.r').textContent + ' ' + [...l.querySelector('.kac').children].map(x => x.textContent).filter(Boolean).join(' ').toLocaleLowerCase('tr') : ''; }, durum: () => ({ mod, sec: [sec.lat, sec.lon], t: simdi(), arac: [...arac.values()] }) };
 }

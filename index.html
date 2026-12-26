@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>İzmir Ulaşım: canlı otobüs, yol ve ücret</title>
+<meta name="description" content="Durağına gelen otobüsleri canlı izle, hattın nerede olduğunu gör, İzmir'de metro, tramvay, İZBAN ve vapurla yolun süresini ve ücretini hesapla.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" media="(prefers-color-scheme:light)" content="#ffffff"><meta name="theme-color" media="(prefers-color-scheme:dark)" content="#0e1a2b">
+<meta name="apple-mobile-web-app-title" content="İzmir Ulaşım">
+<link rel="icon" href="simge.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="simge-180.png"><link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="stil.css"></head><body>
+<canvas id="harita" aria-label="İzmir haritası. Dokunarak başlangıç veya varış seçilir."></canvas>
+<p id="hak"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>, <a href="https://overturemaps.org">Overture</a></p>
+<div id="zoom"><button id="yakin" aria-label="Yakınlaştır">+</button><button id="uzak" aria-label="Uzaklaştır">−</button></div>
+<div id="sor" hidden><button id="sorA">Buradan</button><button id="sorB">Buraya</button></div>
+<main id="panel">
+ <button id="tut" aria-expanded="true" aria-label="Menüyü gizle, haritayı büyüt"><i></i><span id="tutYazi"></span></button>
+ <div id="sekme" role="tablist"><button id="s1" role="tab" aria-selected="true" aria-controls="durak">Duraktayım</button><button id="s2" role="tab" aria-selected="false" aria-controls="hat">Hatlar</button><button id="s3" role="tab" aria-selected="false" aria-controls="yolbul">Yol bul</button></div>
+ <section id="durak" role="tabpanel" aria-labelledby="s1">
+  <div id="ust"><button id="araAc" aria-label="Durak ara" aria-expanded="false" aria-controls="araKutu"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><circle cx="8.500" cy="8.500" r="5.500"/><path d="m13 13 4 4"/></svg></button><div id="favlar" class="kay"></div></div>
+  <div class="ara" id="araKutu" hidden><input id="q" autocomplete="off" aria-label="Durak ara" placeholder="Durak adı veya numarası"><div id="qliste" hidden></div></div>
+  <div id="bas"><div><h1 id="durakAd"></h1><p id="durakAlt"></p></div><button id="yildiz"><svg width="24" height="24" viewBox="0 0 24 24"><path stroke-linejoin="round" d="m12 3 2.800 5.800 6.200.8-4.600 4.300 1.200 6.200L12 17l-5.600 3.100 1.200-6.200L3 9.600l6.200-.8z"/></svg></button></div>
+  <div id="serh"><p id="durum" role="status"></p></div>
+  <div id="yurume"><span>Durağa yürüyüşüm</span><button id="yurA" aria-label="Bir dakika azalt">−</button><span id="yurdk" aria-live="polite"></span><button id="yurB" aria-label="Bir dakika artır">+</button></div>
+  <div id="hatlar" class="kay"></div><div id="araclar"></div><p id="yokk"></p>
+ </section>
+ <section id="hat" role="tabpanel" aria-labelledby="s2" hidden>
+  <div class="ara"><input id="hq" autocomplete="off" aria-label="Hat ara" placeholder="Hat numarası veya adı"><div id="hliste" hidden></div></div>
+  <p id="hatBos">Hat numarasını yaz, yoldaki bütün otobüslerini haritada gör.</p>
+  <div id="hatSecili" hidden><div id="hatBas"><h1 id="hatNo"></h1><p id="hatAd"></p></div><p id="hatDurum" role="status"></p><div id="hatYon" class="kay"></div><div id="hatOto"></div></div>
+ </section>
+ <div id="yolbul" role="tabpanel" aria-labelledby="s3" hidden>
+ <section id="arama">
+  <h1>İzmir'de yolun kaça gelir?</h1>
+  <div id="yerler"><div id="alanlar">
+   <div class="kutu"><label for="a">Nereden</label><input id="a" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="oneri" placeholder="Durak veya semt"></div>
+   <div class="kutu"><label for="b">Nereye</label><input id="b" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="oneri" placeholder="Durak veya semt"></div></div>
+   <button id="degis" aria-label="Yer değiştir"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V4M2.500 7.500 6 4l3.500 3.500M14 4v12M10.500 12.500 14 16l3.500-3.500"/></svg></button>
+   <div id="oneri" role="listbox" hidden></div></div>
+  <div id="zaman"><button id="simdi">Şimdi</button><input id="saat" type="time" aria-label="Çıkış saati"><select id="gun" aria-label="Gün"><option value="0">Hafta içi</option><option value="1">Cumartesi</option><option value="2">Pazar</option></select></div>
+  <div id="kart" role="group" aria-label="Kart türü"></div>
+  <p id="not" role="status">Seferler yükleniyor…</p><div id="liste"></div>
+ </section>
+ <section id="detay" hidden></section>
+ </div>
+ <div id="gorunum" role="group" aria-labelledby="gorAd"><span id="gorAd">Görünüm</span><button data-t="">Otomatik</button><button data-t="light">Açık</button><button data-t="dark">Koyu</button></div>
+ <p class="dip" id="kaynak">Resmî bir belediye uygulaması değildir. Otobüsler canlı, metro, tramvay, İZBAN ve vapur tarifeye göre gösterilir. Yol bul ekranında otobüs henüz yok. Geliş ve yürüyüş süreleri tahminidir. Sefer, durak ve konum verisi: <a href="https://acikveri.bizizmir.com">İzmir Büyükşehir Belediyesi Açık Veri Portalı</a> (CC BY 4.0), tarifeler 26 Aralık 2026'da alındı. Ücretler 1 Nisan 2026 tarifesi. <a href="https://github.com/cemilhansa/izmir-ulasim">Kaynak kod</a></p>
+</main>
+<script src="js/motor.js"></script><script src="js/harita.js"></script><script src="js/durak.js"></script><script src="js/hat.js"></script><script src="js/uygulama.js"></script>
+</body></html>

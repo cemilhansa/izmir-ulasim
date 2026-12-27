@@ -198,6 +198,12 @@ const Motor = (() => {
     const t = aralik(of); let j = 0; while (j < t.length - 2 && t[j + 1] <= gec) j++; const T = t[j + 1] - t[j], bek = j ? Math.min(.25, T * .2) : 0, u = Math.max(0, Math.min(1, (gec - t[j] - bek) / (T - bek || 1))), a = .22, v = 1 / (1 - a);
     return [j, u < a ? v * u * u / 2 / a : u > 1 - a ? 1 - v * (1 - u) ** 2 / 2 / a : v * (u - a / 2)];
   }
-  return { tarifeYer, aralik, yukle, otobusEkle, ara, ucret, hat, durak: i => DU[i], desen: i => PAT[i], an, otobusVar: () => oto.size > 0, HATLAR, KART, mesafe, veri: () => D };
+  // Ekrandaki araç tahmin edilen yere doğru yürür: gerideyse hızlanır, öndeyse yavaşlar ama durmaz; fark çok büyükse kayarak düzeltir.
+  function ilerle(s, hedef, v, dt) {
+    const f = hedef - s, kay = z => s + Math.max(-45 * dt, Math.min(45 * dt, f * (1 - Math.exp(-dt / z)))); if (f < -300 || f > 600) return kay(1.2);
+    if (v <= 0) return f > 0 || f < -120 ? kay(3) : s; // araç gerçekten duruyor
+    return s + v * Math.max(.4, Math.min(2.6, 1 + f / (v * 12))) * dt;
+  }
+  return { ilerle, tarifeYer, aralik, yukle, otobusEkle, ara, ucret, hat, durak: i => DU[i], desen: i => PAT[i], an, otobusVar: () => oto.size > 0, HATLAR, KART, mesafe, veri: () => D };
 })();
 if (typeof module !== 'undefined') module.exports = Motor;

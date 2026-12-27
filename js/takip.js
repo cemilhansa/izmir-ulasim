@@ -18,17 +18,30 @@ function Takip({ $, esc, Motor, D, iz, guzergahAl, izdusum, nokta, hatlar, canli
 
   /* takip edilen aracın o anki yeri */
   const yolda = (g, la, lo) => { if (la === undefined) return null; const [s, u] = izdusum(g, la, lo); return u < 250 ? s : null; };
+  // İki servis de aynı konum kaydını yayımlıyor (27 Aralık 2026'da aynı noktalar ikisinde de görüldü): durak servisi saatini, hat servisi iç numarasını verir.
+  // Kayıt ~80 saniyede bir yenilenir; en yeni kayıt alınır, arası son iki kaydın hızıyla tahmin edilir.
+  const ayni = (p, q) => Motor.mesafe(p.la, p.lo, q.la, q.lo) < 5;
+  function kayit(t) {
+    const g = T.g, b0 = T.durakta && canli.arac(T.durakta), sb = b0 && !b0.geldi && b0.la !== undefined ? yolda(g, b0.la, b0.lo) : null, b = sb === null ? null : { s: sb, la: b0.la, lo: b0.lo, t: b0.gps, bek: b0.bekliyor };
+    if (b) T.son = Math.max(T.son, b0.kayip ? b0.kayip : t);
+    const l = (hatlar.araclar(T.hat) || []).filter(x => x.y === T.yon && x.la !== undefined); let a = l.find(x => x.id === T.oid);
+    if (b && !T.kesin) { const k = l.find(x => ayni(x, b)); if (k) { a = k; T.oid = k.id; T.kesin = true; } }
+    if (!a && T.oid === undefined && T.s !== null && (!b || t - T.bas > 40)) { const y = l.map(x => [Math.abs(x.h - (b ? b.s : T.s)), x]).sort((p, q) => p[0] - q[0])[0]; if (y && y[0] < 600) { a = y[1]; T.oid = a.id; } }
+    if (a && b && !T.kesin && Math.abs(a.h - b.s) > 900) { a = null; T.oid = undefined; } // yanlış eşleşme
+    if (!a) return b; T.son = t; const A = { s: a.h, la: a.la, lo: a.lo, t: t - (performance.now() - a.t) / 1000 - 30, bek: a.h < 40 };
+    return b && (ayni(A, b) || b.t > A.t) ? b : A;
+  }
   function otobusS(t) {
-    const g = T.g, l = hatlar.araclar(T.hat); if (l) { let a = l.find(b => b.id === T.oid); // durak servisi plaka, hat servisi iç numara verir: aynı yöndeki en yakın araç eşlenir
-      if (!a) { const y = l.filter(b => b.y === T.yon && !(T.oid === undefined && T.s === null)).map(b => [Math.abs(b.s - T.s), b]).sort((p, q) => p[0] - q[0])[0]; if (y && y[0] < 600) { a = y[1]; T.oid = a.id; } }
-      if (a) { T.son = t; T.yas = (performance.now() - a.t) / 1000; return a.s; } }
-    const b = T.durakta && canli.arac(T.durakta); if (b) T.yas = t - b.gps; if (b && b.sx !== undefined && !b.geldi) { T.son = Math.max(T.son, b.kayip ? b.kayip : t); return b.sx; }
-    if (b && !b.geldi) { const s = yolda(g, b.la, b.lo); if (s !== null) { T.son = Math.max(T.son, b.kayip ? b.kayip : t); return Math.min(g.s.at(-1), s + (b.bekliyor ? 0 : HV * Math.min(60, Math.max(0, t - b.gps)))); } } // durak güzergâhtan uzaksa ya da yol geç indiyse otobüsün kendi konumu
-    return T.s;
+    const k = kayit(t), o = T.o, L = T.g.s.at(-1); if (!k && !o) return [T.s, 0];
+    if (k && (!o || (ayni(k, o) ? k.t > o.t + 5 : k.t > o.t - 25))) {
+      if (o) { const dt = Math.max(1, k.t - o.t), ds = k.s - o.s; if (ayni(k, o) || Math.abs(ds) < 15) { if (dt > 35) T.v = 0; } else if (dt > 15) T.v = Math.max(1.5, Math.min(11, HV * .5 + (ds > 0 ? ds / dt : 0) * .5)); else if (!T.v) T.v = HV; }
+      if (!o || !ayni(k, o) || k.t > o.t + 35) T.o = k; else { o.t = k.t; o.bek = k.bek; }
+    }
+    const n = T.o; T.yas = t - n.t; const y = Math.max(0, Math.min(240, T.yas)); const v = n.bek || n.s > L - 60 ? 0 : T.v; return [Math.min(L, n.s + v * (y - Math.max(0, y - 130) / 2)), T.yas > 240 ? 0 : T.yas > 130 ? v / 2 : v]; // yeni kayıt çoğu zaman 130-160. saniyede gelir: kesmek yerine yavaşlar
   }
   function kareS(t, dt) {
     if (T.tarife) { const [, m] = saat(t); T.gec = m - T.k; T.s = metre(D.pat[T.pi][2], T.g.d, T.gec); return; }
-    const h = otobusS(t); if (h === null) return; if (T.s === null || Math.abs(h - T.s) > 1500 || az.matches) T.s = h; else if (h > T.s || T.s - h > 80) T.s += (h - T.s) * (1 - Math.exp(-dt / 1.2));
+    const [h, v] = otobusS(t); if (h === null) return; T.s = T.s === null || Math.abs(h - T.s) > 1500 || az.matches ? h : Math.min(T.g.s.at(-1), Motor.ilerle(T.s, h, v, dt));
   }
   const dkKalan = i => T.tarife ? Motor.aralik(D.pat[T.pi][2])[i] - T.gec : (T.d[i].s - T.s) / HV / 60;
   const sirada = () => { const l = T.d; let i = 0; while (i < l.length - 1 && l[i].s <= T.s + (T.tarife ? 1 : 15)) i++; return i; };
@@ -42,7 +55,7 @@ function Takip({ $, esc, Motor, D, iz, guzergahAl, izdusum, nokta, hatlar, canli
   }
   async function ac(a) { // a: {tren: 'desen-kalkış'} ya da {hat, yon, oid | durakta, s}
     if (a.tren) { const [pi, k] = a.tren.split('-').map(Number), p = D.pat[pi], g = desenYol(pi); T = { tarife: true, id: a.tren, pi, k, hat: p[0], g, s: 0, d: p[1].map((q, i) => ({ ad: D.stops[q][0], s: g.d[i], yer: D.stops[q].slice(1, 3) })), nereye: D.stops[p[1].at(-1)][0] }; kareS(Date.now() / 1000, 0); }
-    else { const g = a.g || await guzergahAl(a.hat, a.yon); if (!g || (a.s ?? yolda(g, a.la, a.lo)) === null) return false; T = { hat: a.hat, yon: a.yon, oid: a.oid, durakta: a.durakta, g, s: a.s ?? yolda(g, a.la, a.lo), d: null, son: Date.now() / 1000, nereye: hatlar.uc(a.hat, a.yon) }; hatlar.izle(a.hat); durakAl(); }
+    else { const g = a.g || await guzergahAl(a.hat, a.yon); if (!g || (a.s ?? yolda(g, a.la, a.lo)) === null) return false; T = { hat: a.hat, yon: a.yon, oid: a.oid, durakta: a.durakta, g, s: a.s ?? yolda(g, a.la, a.lo), d: null, son: Date.now() / 1000, bas: Date.now() / 1000, v: HV, o: null, nereye: hatlar.uc(a.hat, a.yon) }; hatlar.izle(a.hat); durakAl(); }
     T.renk = renk(T.hat); T.ad = Motor.HATLAR[T.hat]?.ad || T.hat; T.in = -1; T.onS = -1; panelKur(); return true;
   }
   const OKLAR = { oto: '<svg viewBox="0 0 44 24" aria-hidden="true"><path d="M3 5a3 3 0 0 1 3-3h30c3 0 5 3 5.500 7l.5 5v5H3z" fill="var(--c)"/><path d="M7 6h7v6H7zM16 6h7v6h-7zM25 6h7v6h-7zM34 6h2.500c1.500 1 2 3 2.300 6H34z" fill="#fff"/><circle cx="12" cy="19" r="4" fill="var(--ink)"/><circle cx="33" cy="19" r="4" fill="var(--ink)"/></svg>', tren: '<svg viewBox="0 0 44 24" aria-hidden="true"><path d="M2 5a3 3 0 0 1 3-3h26c6 0 11 6 11 13v3H2z" fill="var(--c)"/><path d="M6 6h7v6H6zM15 6h7v6h-7zM24 6h7v6h-7zM33 6.500c3 1 4.500 3 5.200 5.500H33z" fill="#fff"/><path d="M1 21h42" stroke="var(--ink)" stroke-width="2.500"/></svg>' };
@@ -57,7 +70,7 @@ ${T.d ? `<div class="tsira"><div><span id="tet">Sıradaki durak</span><h1 id="ta
   const yazi = (n, t) => { if (n.textContent !== t) { n.textContent = t; return true; } }, dkY = (x, y) => (T.tarife ? '' : '≈ ') + Math.max(y ? 0 : 1, Math.round(x)) + ' dk';
   function panel() {
     const e = $('takip'), t = Date.now() / 1000, eski = !T.tarife && t - T.son > 60; T.eski = eski;
-    yazi(e.querySelector('.tdurum'), T.tarife ? 'Tarifeye göre. Rötar görünmez.' : eski ? 'Konum gelmiyor, son bilinen yer.' : T.yas > 75 ? `Son konum ${Math.round(T.yas / 60)} dk önce, arası tahmin.` : 'Canlı konum. Dakikalar tahmini.'); e.querySelector('.tdurum').dataset.m = T.tarife ? 'tarife' : eski ? 'yok' : 'canli';
+    yazi(e.querySelector('.tdurum'), T.tarife ? 'Tarifeye göre. Rötar görünmez.' : eski ? 'Konum gelmiyor, son bilinen yer.' : T.yas > 100 ? `Son konum ${Math.round(T.yas / 60)} dk önce, arası tahmin.` : 'Canlı konum. Dakikalar tahmini.'); e.querySelector('.tdurum').dataset.m = T.tarife ? 'tarife' : eski ? 'yok' : 'canli';
     if (!T.d) return; const i = sirada(), bitti = son(), d = T.d[i], k = dkKalan(i);
     yazi($('tet'), bitti ? 'Son durak' : i === 0 ? 'İlk durak' : 'Sıradaki durak');
     if (yazi($('tad'), d.ad) && T.onS >= 0 && !az.matches) $('tad').animate([{ transform: 'translateY(40%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });

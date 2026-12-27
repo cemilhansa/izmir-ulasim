@@ -94,8 +94,9 @@ const vur=(x,y,f,r=26)=>vurus.push([x,y,f,r]),takipYer=()=>{const [a,b]=takip.ye
 const takipBe=()=>{if(!uc.ac)return 0;if(duzBe)return uc.be;const [a,b]=takip.yon();return Math.hypot(a,b)<5?uc.be:Math.atan2(a,b)+Math.PI};
 const takipBagla=v=>{bagli=v;$('tdon').hidden=v||!takip?.acik};
 const takipUc=ms=>ucus(()=>({c:takipYer(),z:uc.ac?(takip.durum().tarife?.95:1.35):.6,fi:uc.ac?YATIK:0,be:takipBe()}),ms);
+let haberZ;const haber=m=>{clearTimeout(haberZ);$('haber').textContent=m;if(m)haberZ=setTimeout(()=>haber(''),5000)};
 async function takipAc(h,olmazsa){if(!h||!takip)return;const ilk=!takip.acik;if(ilk){mentese();tOnce={c:yerM(...uc.P),z:bak.z,be:uc.be,ac:uc.ac,sy:$('panel').scrollTop}}
- if(!await takip.ac(h)){if(ilk)tOnce=null;olmazsa?.();return}canli.elle();duzBe=false;takipBagla(true);$('sor').hidden=true;
+ if(!await takip.ac(h)){if(ilk)tOnce=null;olmazsa?.();haber(h.g||await guzergahAl(h.hat,h.yon)?'Belediye bu otobüsü güzergâhının dışında gösteriyor. Yola dönünce takip edebilirsin.':'Bu hattın yolu yüklenemedi. Bağlantını kontrol edip yeniden dokun.');return}haber('');canli.elle();duzBe=false;takipBagla(true);$('sor').hidden=true;
  if(U3&&ilk){uc.ac=true;$('uc').setAttribute('aria-pressed',true)}
  if(ilk){menuAc();document.body.classList.add('takipte');$('takip').hidden=false;$('panel').scrollTop=0;belir($('takip'),26);tSon=performance.now();requestAnimationFrame(takipDon);$('tbitir').focus({preventScroll:true})}
  takipUc(ilk?1500:1100)}

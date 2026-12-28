@@ -10,7 +10,11 @@
 Resmî bir belediye uygulaması değildir.
 
 ## Geliş süresi nasıl hesaplanıyor?
-Belediyenin servisi süreyi sabit 25 km/s hızla hesaplıyor. 26 Aralık 2026 akşamı 24 dakika boyunca 19 otobüste gerçek varışlar ölçüldü; medyan hız yaklaşık 17 km/s çıktı. Uygulama bu hızı kullanıyor. Medyan hata 3,6 dakikadan 1,5 dakikaya indi (çapraz doğrulama). Örnek küçük ve tek bir cumartesi akşamından; hafta içi ayrıca ölçülmeli.
+Belediyenin servisi süreyi sabit 25 km/s hızla hesaplıyor. Uygulama bunun yerine her hattın ve yönün ölçülmüş ortalama hızını kullanıyor (`veri/hiz.json`); haritadaki yer için belediyenin gönderdiği anlık hızı da %30 katıyor.
+
+Hızlar 28 Aralık 2026 Pazartesi 13:15-19:10 arasında 64 duraktan toplanan 163.984 konum kaydından çıktı (1.626 otobüs). Otobüslerin yarısıyla öğrenilip diğer yarısında denendi. Tek hız kullanan önceki sürüme göre medyan hata 2 km uzaktaki otobüste 131 saniyeden 95 saniyeye, 4 km uzaktakinde 256 saniyeden 153 saniyeye indi. Saate göre ayar da denendi, hatayı küçültmediği için eklenmedi. Belediye konumları medyan 84 saniyede bir yenilediği için hata sıfırlanmaz; 1 dakikadan eski konumun yaşı kartta yazar.
+
+Tek bir hafta içi günün ölçümüdür; sabah, gece ve hafta sonu ayrıca ölçülmedi.
 
 İZBAN'da kartta bulunması gereken en az bakiye bir tahmindir, gerçek yolculukla doğrulanmadı.
 
@@ -54,6 +58,7 @@ node test/canli.js            # gerçek servisle deneme (Playwright ve internet 
 | `js/hat.js` | Hatlar ekranı |
 | `js/harita.js` | Harita çizimi |
 | `js/uygulama.js` | Sekmeler, menü, yol arama ekranı |
+| `veri/hiz.json` | Hat ve yöne göre ölçülmüş otobüs hızı (m/sn) |
 | `veri/` | Sefer, durak, hat ve harita verisi (26 Aralık 2026) |
 | `araclar/` | Veriyi üreten Python betikleri |
 

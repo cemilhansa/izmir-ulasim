@@ -1,7 +1,8 @@
 // "Duraktayım" ekranı: durağa gelen araçlar, geri sayım ve harita üzerinde hareket.
-// HV: 26 Aralık 2026 akşamı 19 otobüste ölçülen medyan hız (m/sn). HIZLI: resmî servisin varsaydığı 25 km/s; çıkış önerisinde erken gelme payı.
+// hizi(hat, yön): o hattın ölçülen ortalama hızı (veri/hiz.json, m/sn). PAY: çıkış önerisinde otobüs ortalamadan bu kadar hızlı gelebilir sayılır.
+// Konumlar ~80 saniyede bir yenilenir; arada otobüs hattın hızı ile son kayıttaki anlık hızının karışımıyla ilerletilir.
 // Otobüs: canlı servis. Raylı sistem ve vapur: tarife.
-function DurakEkrani({ iz: rayda, hatIz, $, esc, ekr, boya, sigdir, Motor, kucult, oku, yaz, guzergahAl, izdusum, nokta, yakinlik, oto3, uc, vur, tkp, trenCiz, HV = 4.64, HIZLI = 6.95 }) {
+function DurakEkrani({ iz: rayda, hatIz, $, esc, ekr, boya, sigdir, Motor, kucult, oku, yaz, guzergahAl, izdusum, nokta, yakinlik, oto3, uc, vur, tkp, trenCiz, hizi, PAY = 1.4 }) {
   const URL_ = 'https://acikveriwapi.izmir.bel.tr/AcikVeriEshot/Araclar/DuragaYaklasanOtobusler?durakKodu=';
   const RENK = ['#c2185b', '#00695c', '#4527a0', '#b23c00', '#1b5e20', '#0d47a1', '#8d2f2f', '#6a1b9a'], H = Motor.HATLAR;
   const az = matchMedia('(prefers-reduced-motion:reduce)');
@@ -19,17 +20,17 @@ function DurakEkrani({ iz: rayda, hatIz, $, esc, ekr, boya, sigdir, Motor, kucul
   function isle(liste, t) {
     const gor = new Set();
     for (const o of liste) {
-      const [hat, yon, id, gps, sira, hedef, m, la, lo, sonr, varis] = o; gor.add(id);
+      const [hat, yon, id, gps, sira, hedef, m, la, lo, sonr, varis, anlik] = o; gor.add(id);
       let b = arac.get(id);
       if (!b) arac.set(id, b = { id, hat, varis, k: m, yeni: true });
       if (b.gps === gps) continue;
       const g = yollar.get(hat + '-' + yon); let s = null, hs = null;
       if (g) { const [h, u] = izdusum(g, sec.lat, sec.lon); hs = h; const [q, w] = izdusum(g, la, lo, h); if (u < 150 && w < 250) s = q; }
-      Object.assign(b, { yon, gps, sira, n: Math.max(1, hedef - sira), m, la, lo, sonr, varis, g: s === null ? null : g, s, hs, bekliyor: sira === 0, geldi: 0, kayip: 0 });
+      Object.assign(b, { yon, gps, anlik, sira, n: Math.max(1, hedef - sira), m, la, lo, sonr, varis, g: s === null ? null : g, s, hs, bekliyor: sira === 0, geldi: 0, kayip: 0 });
     }
     for (const [id, b] of arac) if (!gor.has(id) && !b.tarife && !b.geldi) { if (b.k < 500) b.geldi = t; else if (!b.kayip) b.kayip = t; }
   }
-  const cevir = l => (l || []).map(x => [x.lineCode, x.direction, x.vehicleNo, Date.parse(x.gpsTime) / 1000, x.stationOrder, x.targetStationOrder, x.distanceToTarget, x.currentLocation.lat, x.currentLocation.lng, x.nextStationName, x.ending]);
+  const cevir = l => (l || []).map(x => [x.lineCode, x.direction, x.vehicleNo, Date.parse(x.gpsTime) / 1000, x.stationOrder, x.targetStationOrder, x.distanceToTarget, x.currentLocation.lat, x.currentLocation.lng, x.nextStationName, x.ending, x.currentSpeed / 3.6]);
   async function cek() {
     if (bekle) return; bekle = true; const kod = sec.kod; sonCek = Date.now();
     try {
@@ -71,8 +72,9 @@ function DurakEkrani({ iz: rayda, hatIz, $, esc, ekr, boya, sigdir, Motor, kucul
       if (b.geldi) { b.k = 0; b.nk = 0; b.dk = 0; if (t - b.geldi > 9) arac.delete(id); continue; }
       if (b.kayip && t - b.kayip > 75) { arac.delete(id); continue; }
       if (b.tarife) continue;
-      const hedef = b.bekliyor ? b.m : Math.max(b.m > 60 ? 25 : 0, b.m - HV * Math.min(120, Math.max(0, t - b.gps)));
-      b.k = az.matches ? hedef : b.k + (hedef - b.k) * (1 - Math.exp(-dt / 1.1)); b.dk = b.k / HV / 60; b.nk = b.n * Math.min(1, b.k / b.m || 0);
+      const v = hizi(b.hat, b.yon), va = b.anlik >= 0 && b.anlik < 28 ? v * .7 + b.anlik * .3 : v, yas = Math.max(0, t - b.gps); b.yas = yas;
+      const hedef = b.bekliyor ? b.m : Math.max(b.m > 60 ? 25 : 0, b.m - va * Math.min(120, yas)); b.enErken = b.m / (v * PAY) / 60 - Math.min(180, yas) / 60;
+      b.k = az.matches ? hedef : b.k + (hedef - b.k) * (1 - Math.exp(-dt / 1.1)); b.dk = b.k / v / 60; b.nk = b.n * Math.min(1, b.k / b.m || 0);
       if (b.g) { b.sx = Math.max(0, Math.min(b.hs, b.s + (b.m - b.k) * (b.hs - b.s) / (b.m || 1))); b.yer = nokta(b.g, Math.max(0, Math.min(b.hs, b.s + (b.m - b.k) * (b.hs - b.s) / (b.m || 1)))); b.ileri = nokta(b.g, Math.min(b.hs, b.s + (b.m - b.k) * (b.hs - b.s) / (b.m || 1) + 15)); if (b.ileri[0] === b.yer[0] && b.ileri[1] === b.yer[1]) b.ileri = b.ilSon; else b.ilSon = [b.yer[0] * 2 - b.ileri[0], b.yer[1] * 2 - b.ileri[1]].map((v, i) => 2 * b.yer[i] - v); } else { b.yer = [b.la, b.lo]; b.ileri = [sec.lat, sec.lon]; }
     }
   }
@@ -106,8 +108,8 @@ function DurakEkrani({ iz: rayda, hatIz, $, esc, ekr, boya, sigdir, Motor, kucul
       b.yeni = false; yazi(e.querySelector('small'), y ? b.bekliyor && !b.tarife ? 'dk ve üzeri' : y : ''); e.classList.toggle('yakin', yakin || !!b.geldi);
       e.querySelector('.oto').style.left = Math.max(0, 1 - b.nk / 8) * 100 + '%'; e.classList.toggle('uzak', b.nk > 8); e.classList.toggle('dur', !!b.bekliyor);
       const n = b.geldi ? 0 : Math.max(1, Math.ceil(b.nk - .02));
-      yazi(e.querySelector('.nerde'), b.geldi ? 'Durağa vardı' : b.tarife ? (b.n === 0 ? `${hh(b.saat)} kalkışı, sefer buradan başlıyor` : b.bekliyor ? `${b.bas} kalkışı ${hh(b.kalkis)}` : `${n} durak kaldı, saat ${hh(b.saat)}`) : b.bekliyor ? `İlk durakta bekliyor, ${n} durak geride` : b.kayip ? 'Konum gelmiyor' : `${n} durak kaldı, ${b.k >= 950 ? (b.k / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' km' : Math.max(50, Math.round(b.k / 50) * 50) + ' m'}`);
-      const c = e.querySelector('.cik'), f = (b.tarife ? b.dk : b.k / HIZLI / 60) - yuru; let q = '';
+      yazi(e.querySelector('.nerde'), b.geldi ? 'Durağa vardı' : b.tarife ? (b.n === 0 ? `${hh(b.saat)} kalkışı, sefer buradan başlıyor` : b.bekliyor ? `${b.bas} kalkışı ${hh(b.kalkis)}` : `${n} durak kaldı, saat ${hh(b.saat)}`) : b.bekliyor ? `İlk durakta bekliyor, ${n} durak geride` : b.kayip ? 'Konum gelmiyor' : `${n} durak${b.yas < 60 ? ' kaldı' : ''}, ${b.k >= 950 ? (b.k / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' km' : Math.max(50, Math.round(b.k / 50) * 50) + ' m'}${b.yas < 60 ? '' : ` · konum ${b.yas < 175 ? Math.floor(b.yas / 10) * 10 + ' sn' : Math.round(b.yas / 60) + ' dk'} önce`}`);
+      const c = e.querySelector('.cik'), f = (b.tarife ? b.dk : b.enErken) - yuru; let q = '';
       if (yuru && !b.geldi) q = b.bekliyor && !b.tarife ? 'Kalkışı belli değil' : b.dk - yuru < -.5 ? 'Yetişmez' : f < 1 ? 'Şimdi çık' : `${Math.floor(f)} dk sonra çık`;
       yazi(c, q); c.classList.toggle('vur', q === 'Şimdi çık'); e.classList.toggle('gec', q === 'Yetişmez');
     }

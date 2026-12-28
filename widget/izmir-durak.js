@@ -5,7 +5,7 @@
 // (M metro, T tramvay, I İZBAN, V vapur). Widget'a dokunup başka durak seçilirse seçim öne geçer.
 const SITE = 'https://cemilhansa.github.io/izmir-ulasim/';
 const CANLI = 'https://acikveriwapi.izmir.bel.tr/AcikVeriEshot/Araclar/DuragaYaklasanOtobusler?durakKodu=';
-const HV = 4.64, HIZLI = 6.95; // m/sn: ölçülen medyan otobüs hızı ve "çık" önerisi için temkinli hız
+const HV = 4.64, PAY = 1.4; // m/sn: hattın ölçülen hızı yoksa kullanılan hız; "çık" önerisinde otobüs bu kadar hızlı gelebilir sayılır
 const RENK = ['#c2185b', '#00695c', '#4527a0', '#b23c00', '#1b5e20', '#0d47a1', '#8d2f2f', '#6a1b9a'];
 const RAY = { M1: ['M1', '#d7193f'], IZBAN: ['İZBAN', '#00798c'], VAPUR: ['Vapur', '#0b3c8c'], KONAK: ['T2', '#8e24aa'], KARSIYAKA: ['T1', '#2e7d32'], TURUNCU: ['Turuncu', '#b85c00'], CIGLI_IC: ['Çiğli iç', '#3949ab'], CIGLI_DIS: ['Çiğli dış', '#c62828'] };
 const TUR = { M: 'Metro', T: 'Tramvay', I: 'İZBAN', V: 'Vapur' };
@@ -44,9 +44,10 @@ async function otobus(ayar) {
   let l, ne = Date.now(), eski = false; const ad = 'son-' + ayar.durak;
   try { const j = await indir(CANLI + encodeURIComponent(ayar.durak), 12); if (!Array.isArray(j.Data?.data)) throw new Error('beklenmeyen yanıt'); l = j.Data.data; kaydet(ad, { ne, l }); }
   catch (h) { const e = oku(ad); if (!e || Date.now() - e.ne > 30 * 6e4) throw h; l = e.l; ne = e.ne; eski = true; }
+  const hz = await veri('hiz').catch(() => null);
   const gelen = l.map(x => {
-    const gps = Math.max(Date.parse(x.gpsTime), ne - 12e4), n = Math.max(1, x.targetStationOrder - x.stationOrder), bekler = x.stationOrder === 0, m = x.distanceToTarget;
-    return { hat: String(x.lineCode), yon: x.ending, t: bekler ? null : gps + m / HV * 1000, cik: bekler ? null : gps + m / HIZLI * 1000, alt: bekler ? 'ilk durakta bekliyor' : n + ' durak' };
+    const gps = Math.max(Date.parse(x.gpsTime), ne - 12e4), n = Math.max(1, x.targetStationOrder - x.stationOrder), bekler = x.stationOrder === 0, m = x.distanceToTarget, v = hz?.hat[x.lineCode]?.[x.direction] || hz?.genel || HV;
+    return { hat: String(x.lineCode), yon: x.ending, t: bekler ? null : gps + m / v * 1000, cik: bekler ? null : gps + m / (v * PAY) * 1000, alt: bekler ? 'ilk durakta bekliyor' : n + ' durak' };
   });
   return { gelen, ne, eski };
 }

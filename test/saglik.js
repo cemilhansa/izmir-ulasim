@@ -8,7 +8,7 @@ const al = u => new Promise(r => { const z = Date.now(); execFile('curl', ['-s',
 const oku = r => { try { return JSON.parse(r.veri); } catch { return null; } };
 (async () => {
   // 1. sitenin dosyaları depodakiyle aynı mı
-  const D = ['index.html', 'stil.css', ...fs.readdirSync(kok + '/js').map(f => 'js/' + f), 'veri/sefer.json', 'veri/otobus.json', 'veri/otobus-sefer.json', 'widget/index.html'], dosya = Promise.all(D.map(f => al(SITE + f + '?s=' + Date.now()).then(r => [f, r])));
+  const D = ['index.html', 'stil.css', ...fs.readdirSync(kok + '/js').map(f => 'js/' + f), 'veri/sefer.json', 'veri/otobus.json', 'veri/otobus-sefer.json', 'veri/hiz.json', 'widget/index.html', 'widget/izmir-durak.js'], dosya = Promise.all(D.map(f => al(SITE + f + '?s=' + Date.now()).then(r => [f, r])));
   // 2. belediye servisleri: yanıt, hız, konumların yaşı
   const ds = Promise.all(DURAK.map(d => al('https://acikveriwapi.izmir.bel.tr/AcikVeriEshot/Araclar/DuragaYaklasanOtobusler?durakKodu=' + d))), hs = Promise.all(HAT.map(h => al('https://openapi.izmir.bel.tr/api/iztek/hatotobuskonumlari/' + h)));
   const fk = (await dosya).filter(([f, r]) => r.kod !== 200 || !r.veri.equals(fs.readFileSync(path.join(kok, f)))).map(([f, r]) => f + ' ' + r.kod); yaz(!fk.length, 'site dosyaları depoyla aynı', fk.join(', ') || D.length + ' dosya');

@@ -194,7 +194,9 @@ const hatDosya=new Map(),guzergahAl=async(hat,yon)=>{if(!hatDosya.has(hat))hatDo
  const p=(await hatDosya.get(hat))[yon];if(!p)return null;const s=[0];for(let i=1;i<p.length;i++)s.push(s[i-1]+Motor.mesafe(...p[i-1],...p[i]));return{p,s}};
 const izdusum=(g,la,lo,en=1e12)=>{let m=1e9,r=0;for(let i=1;i<g.p.length;i++){if(g.s[i-1]>en)break;const [a,b]=g.p[i-1],[c,d]=g.p[i],dx=(c-a)*111200,dy=(d-b)*87200,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((la-a)*111200*dx+(lo-b)*87200*dy)/L)):0,u=Math.hypot((la-a)*111200-t*dx,(lo-b)*87200-t*dy);if(u<m){m=u;r=g.s[i-1]+t*Math.sqrt(L)}}return[r,m]};
 const nokta=(g,s)=>{let a=0,b=g.s.length-1;while(b-a>1){const m=a+b>>1;g.s[m]<=s?a=m:b=m}const t=Math.max(0,Math.min(1,(s-g.s[a])/(g.s[b]-g.s[a]||1)));return[g.p[a][0]+t*(g.p[b][0]-g.p[a][0]),g.p[a][1]+t*(g.p[b][1]-g.p[a][1])]};
-const ortak={vur,trenCiz,tkp:(h,o)=>takipAc(h,o),seferAl:async()=>{if(!Motor.otobusVar())otoAl();await otoIs},oto3,uc,$,esc,ekr,boya,sigdir,kucult,oku,yaz,guzergahAl,izdusum,nokta},hatlar=HatEkrani(ortak);
+let HZ=null;fetch('veri/hiz.json').then(r=>r.ok?r.json():null).then(d=>HZ=d).catch(()=>{});
+const hizi=(h,y)=>HZ?.hat[h]?.[y]||HZ?.genel||4.64;
+const ortak={vur,hizi,trenCiz,tkp:(h,o)=>takipAc(h,o),seferAl:async()=>{if(!Motor.otobusVar())otoAl();await otoIs},oto3,uc,$,esc,ekr,boya,sigdir,kucult,oku,yaz,guzergahAl,izdusum,nokta},hatlar=HatEkrani(ortak);
 const canli=DurakEkrani({...ortak,yakinlik:()=>bak.z,iz:(a,b,f)=>H_.arada(a,b,f),hatIz:l=>H_.iz(l),Motor});
 // Telefonda menü aşağı sürüklenince iner, harita büyür. Görünen alanın ortasındaki yer ortada kalır.
 {const pn=$('panel'),tut=$('tut'),mobil=()=>innerWidth<=680;let anim=0,bas=null;
@@ -242,7 +244,7 @@ async function basla(){
  try{const e=oku('rota',null);if(e?.a&&e.b)S.a=e.a,S.b=e.b;if(K[e?.kart])S.kart=e.kart}catch{}
  if(S.saat<'06:00')S.saat='09:00';
  if(window.UcBoyut)U3=UcBoyut({X,Y,boya,tuval:$('sahne')});$('uc').hidden=!U3;
- takip=Takip({$,esc,Motor,D,iz:l=>H_.iz(l),guzergahAl,izdusum,nokta,hatlar,canli,ekr,oto3,tren3,uc,vur,renk:h=>h==='zemin'?renkler:Motor.HATLAR[h]?.renk||OTOR[[...String(h)].reduce((a,c)=>a*7+c.charCodeAt(0),0)%8]});takip.bitir=takipBitir;
+ takip=Takip({$,esc,Motor,D,iz:l=>H_.iz(l),guzergahAl,izdusum,nokta,hatlar,canli,ekr,oto3,tren3,uc,vur,hizi,renk:h=>h==='zemin'?renkler:Motor.HATLAR[h]?.renk||OTOR[[...String(h)].reduce((a,c)=>a*7+c.charCodeAt(0),0)%8]});takip.bitir=takipBitir;
  canli.kur(oto,D);hatlar.kur(oto);boyut();hesapla(true);const dd=new URLSearchParams(location.search).get('durak');sekme(dd&&canli.git(dd)?'durak':oku('sekme','durak'));if(oku('3b',false))ucAc(true,true);if(dd)history.replaceState(null,'',location.pathname);
 }
 addEventListener('resize',boyut);matchMedia('(prefers-color-scheme:dark)').addEventListener('change',boya);const temaIz=new MutationObserver(boya);temaIz.observe(document.documentElement,{attributes:true});document.fonts?.ready.then(boya);

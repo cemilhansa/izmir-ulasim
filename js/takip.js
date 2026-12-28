@@ -1,6 +1,6 @@
 // Takip: haritada ya da listede bir araca basınca kamera ona uçar ve peşinden gider; panelde sıradaki durak ve kalan duraklar akar.
 // Otobüs canlı konumdan, raylı sistem ve vapur tarifeden yürür. İki konum arasındaki yer tahmindir.
-function Takip({ $, esc, Motor, D, iz, guzergahAl, izdusum, nokta, hatlar, canli, renk, ekr, oto3, tren3, uc, vur, HV = 4.64 }) {
+function Takip({ $, esc, Motor, D, iz, guzergahAl, izdusum, nokta, hatlar, canli, renk, ekr, oto3, tren3, uc, vur, hizi }) {
   let T = null, ciz_ = 0; const az = matchMedia('(prefers-reduced-motion:reduce)'), ONLAR = ['M1', 'KONAK', 'KARSIYAKA', 'IZBAN'];
   /* tarifeli seferler: her desen için ray boyunca güzergâh ve durakların yeri */
   const yollar = new Map();
@@ -34,7 +34,7 @@ function Takip({ $, esc, Motor, D, iz, guzergahAl, izdusum, nokta, hatlar, canli
   function otobusS(t) {
     const k = kayit(t), o = T.o, L = T.g.s.at(-1); if (!k && !o) return [T.s, 0];
     if (k && (!o || (ayni(k, o) ? k.t > o.t + 5 : k.t > o.t - 25))) {
-      if (o) { const dt = Math.max(1, k.t - o.t), ds = k.s - o.s; if (ayni(k, o) || Math.abs(ds) < 15) { if (dt > 35) T.v = 0; } else if (dt > 15) T.v = Math.max(1.5, Math.min(11, HV * .5 + (ds > 0 ? ds / dt : 0) * .5)); else if (!T.v) T.v = HV; }
+      if (o) { const dt = Math.max(1, k.t - o.t), ds = k.s - o.s; if (ayni(k, o) || Math.abs(ds) < 15) { if (dt > 35) T.v = 0; } else if (dt > 15) T.v = Math.max(1.5, Math.min(11, hizi(T.hat, T.yon) * .5 + (ds > 0 ? ds / dt : 0) * .5)); else if (!T.v) T.v = hizi(T.hat, T.yon); }
       if (!o || !ayni(k, o) || k.t > o.t + 35) T.o = k; else { o.t = k.t; o.bek = k.bek; }
     }
     const n = T.o; T.yas = t - n.t; const y = Math.max(0, Math.min(240, T.yas)); const v = n.bek || n.s > L - 60 ? 0 : T.v; return [Math.min(L, n.s + v * (y - Math.max(0, y - 130) / 2)), T.yas > 240 ? 0 : T.yas > 130 ? v / 2 : v]; // yeni kayıt çoğu zaman 130-160. saniyede gelir: kesmek yerine yavaşlar
@@ -43,7 +43,7 @@ function Takip({ $, esc, Motor, D, iz, guzergahAl, izdusum, nokta, hatlar, canli
     if (T.tarife) { const [, m] = saat(t); T.gec = m - T.k; T.s = metre(D.pat[T.pi][2], T.g.d, T.gec); return; }
     const [h, v] = otobusS(t); if (h === null) return; T.s = T.s === null || Math.abs(h - T.s) > 1500 || az.matches ? h : Math.min(T.g.s.at(-1), Motor.ilerle(T.s, h, v, dt));
   }
-  const dkKalan = i => T.tarife ? Motor.aralik(D.pat[T.pi][2])[i] - T.gec : (T.d[i].s - T.s) / HV / 60;
+  const dkKalan = i => T.tarife ? Motor.aralik(D.pat[T.pi][2])[i] - T.gec : (T.d[i].s - T.s) / hizi(T.hat, T.yon) / 60;
   const sirada = () => { const l = T.d; let i = 0; while (i < l.length - 1 && l[i].s <= T.s + (T.tarife ? 1 : 15)) i++; return i; };
   const son = () => T.d.at(-1).s - T.s < (T.tarife ? 1 : 60);
 
@@ -55,7 +55,7 @@ function Takip({ $, esc, Motor, D, iz, guzergahAl, izdusum, nokta, hatlar, canli
   }
   async function ac(a) { // a: {tren: 'desen-kalkış'} ya da {hat, yon, oid | durakta, s}
     if (a.tren) { const [pi, k] = a.tren.split('-').map(Number), p = D.pat[pi], g = desenYol(pi); T = { tarife: true, id: a.tren, pi, k, hat: p[0], g, s: 0, d: p[1].map((q, i) => ({ ad: D.stops[q][0], s: g.d[i], yer: D.stops[q].slice(1, 3) })), nereye: D.stops[p[1].at(-1)][0] }; kareS(Date.now() / 1000, 0); }
-    else { const g = a.g || await guzergahAl(a.hat, a.yon); if (!g || (a.s ?? yolda(g, a.la, a.lo)) === null) return false; T = { hat: a.hat, yon: a.yon, oid: a.oid, durakta: a.durakta, g, s: a.s ?? yolda(g, a.la, a.lo), d: null, son: Date.now() / 1000, bas: Date.now() / 1000, v: HV, o: null, nereye: hatlar.uc(a.hat, a.yon) }; hatlar.izle(a.hat); durakAl(); }
+    else { const g = a.g || await guzergahAl(a.hat, a.yon); if (!g || (a.s ?? yolda(g, a.la, a.lo)) === null) return false; T = { hat: a.hat, yon: a.yon, oid: a.oid, durakta: a.durakta, g, s: a.s ?? yolda(g, a.la, a.lo), d: null, son: Date.now() / 1000, bas: Date.now() / 1000, v: hizi(a.hat, a.yon), o: null, nereye: hatlar.uc(a.hat, a.yon) }; hatlar.izle(a.hat); durakAl(); }
     T.renk = renk(T.hat); T.ad = Motor.HATLAR[T.hat]?.ad || T.hat; T.in = -1; T.onS = -1; panelKur(); return true;
   }
   const OKLAR = { oto: '<svg viewBox="0 0 44 24" aria-hidden="true"><path d="M3 5a3 3 0 0 1 3-3h30c3 0 5 3 5.500 7l.5 5v5H3z" fill="var(--c)"/><path d="M7 6h7v6H7zM16 6h7v6h-7zM25 6h7v6h-7zM34 6h2.500c1.500 1 2 3 2.300 6H34z" fill="#fff"/><circle cx="12" cy="19" r="4" fill="var(--ink)"/><circle cx="33" cy="19" r="4" fill="var(--ink)"/></svg>', tren: '<svg viewBox="0 0 44 24" aria-hidden="true"><path d="M2 5a3 3 0 0 1 3-3h26c6 0 11 6 11 13v3H2z" fill="var(--c)"/><path d="M6 6h7v6H6zM15 6h7v6h-7zM24 6h7v6h-7zM33 6.500c3 1 4.500 3 5.200 5.500H33z" fill="#fff"/><path d="M1 21h42" stroke="var(--ink)" stroke-width="2.500"/></svg>' };

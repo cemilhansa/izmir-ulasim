@@ -6,8 +6,7 @@ const mt=m=>m>=950?(m/1000).toLocaleString('tr-TR',{maximumFractionDigits:1})+' 
 const {HATLAR:H,KART:K}=Motor,TUR={M:'Metro',T:'Tramvay',I:'İZBAN',V:'Vapur'};
 const kucult=s=>s.toLocaleLowerCase('tr').replace(/[ıİ]/g,'i').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 let D,yerler=[],S={a:null,b:null,saat:null,gun:0,kart:'tam',acik:-1},yollar=[],odak=null,ipucu=[],sec=0;
-const simdi=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit',weekday:'short',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
- let g=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].indexOf(p.weekday);if(+p.hour<3)g=(g+6)%7;return{saat:p.hour+':'+p.minute,gun:g<5?0:g-4}};
+const simdi=()=>{const [gun,m]=Motor.tarifeGunu(Date.now()/1000),i=x=>String(Math.floor(x)).padStart(2,'0');return{saat:i(m/60%24)+':'+i(m%60),gun}};
 
 /* harita */
 const cv=$('harita'),cx=cv.getContext('2d');let W,Hh,bak={x:0,y:0,z:1},ciz=0;

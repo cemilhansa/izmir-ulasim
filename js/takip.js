@@ -7,7 +7,7 @@ function Takip({ $, esc, Motor, D, iz, guzergahAl, izdusum, nokta, hatlar, canli
   const desenYol = pi => { let y = yollar.get(pi); if (y) return y; const p = D.pat[pi], P = [], s = [0], d = []; // p: noktalar, s: yol metresi, d: durak metreleri
     p[1].forEach((q, i) => { const l = i ? iz([p[1][i - 1], q]) : [D.stops[q].slice(1, 3)]; for (const n of l) { if (P.length) s.push(s.at(-1) + Motor.mesafe(...P.at(-1), ...n)); P.push(n); } d.push(s.at(-1)); });
     yollar.set(pi, y = { p: P, s, d }); return y; };
-  const saat = t => { const d = new Date((t + 10800) * 1000); let g = d.getUTCDay(), m = d.getUTCHours() * 60 + d.getUTCMinutes() + (d.getUTCSeconds() + d.getUTCMilliseconds() / 1000) / 60; if (m < 180) { m += 1440; g = (g + 6) % 7; } return [g === 0 ? 2 : g === 6 ? 1 : 0, m]; };
+  const saat = Motor.tarifeGunu;
   const metre = (of, d, x) => { const [j, f] = Motor.tarifeYer(of, x); return d[j] + f * (d[j + 1] - d[j]); };
   function trenler(t = Date.now() / 1000) { // şu an yolda olması gereken bütün seferler
     const [gun, m] = saat(t), l = []; D.pat.forEach((p, pi) => { const son = p[2].at(-1); for (const k of p[3][gun]) if (m >= k && m <= k + son) { const y = desenYol(pi), s = metre(p[2], y.d, m - k); l.push({ id: pi + '-' + k, pi, k, hat: p[0], s, yer: nokta(y, s) }); } }); return l; }

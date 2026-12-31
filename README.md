@@ -46,6 +46,7 @@ node test/tren.js             # tarifeli araçların akıcılığı
 node test/uc.js               # 3B görünüm (Playwright gerekir)
 node test/kesinti.js          # servis yokken davranış (Playwright gerekir)
 node test/saglik.js           # canlı sitenin günlük kontrolü (~1 dk)
+node test/tatil.js            # tarife günü ve resmî tatil
 node test/canli.js            # gerçek servisle deneme (Playwright ve internet gerekir)
 ```
 

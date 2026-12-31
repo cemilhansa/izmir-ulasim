@@ -2,6 +2,9 @@
 const Motor = (() => {
   const R = 1.25, HIZ = 75; // yürüyüş: kuş uçuşu x 1,25, dakikada 75 m
   const RAY_ADIM = 550, OTO_ADIM = 350; // aktarmada en çok yürüyüş (kuş uçuşu, m)
+  // Tarife günü: [0 hafta içi | 1 cumartesi | 2 pazar ve tatil, dakika]. 03.00'ten öncesi önceki güne sayılır. t: saniye.
+  const TATIL = ['01-01']; // pazar tarifesi uygulandığı duyurulan resmî tatiller (ay-gün)
+  const tarifeGunu = t => { const d = new Date((t + 10800) * 1000); let m = d.getUTCHours() * 60 + d.getUTCMinutes() + (d.getUTCSeconds() + d.getUTCMilliseconds() / 1000) / 60; if (m < 180) { m += 1440; d.setUTCDate(d.getUTCDate() - 1); } const g = d.getUTCDay(); return [TATIL.includes(d.toISOString().slice(5, 10)) || g === 0 ? 2 : g === 6 ? 1 : 0, m]; };
   const mesafe = (a, b, c, d) => Math.hypot((a - c) * 111200, (b - d) * 87200);
   const yuru = m => Math.max(1, Math.ceil(m * R / HIZ));
   const HATLAR = {
@@ -204,6 +207,6 @@ const Motor = (() => {
     if (v <= 0) return f > 0 || f < -120 ? kay(3) : s; // araç gerçekten duruyor
     return s + v * Math.max(.4, Math.min(2.6, 1 + f / (v * 12))) * dt;
   }
-  return { ilerle, tarifeYer, aralik, yukle, otobusEkle, ara, ucret, hat, durak: i => DU[i], desen: i => PAT[i], an, otobusVar: () => oto.size > 0, HATLAR, KART, mesafe, veri: () => D };
+  return { tarifeGunu, ilerle, tarifeYer, aralik, yukle, otobusEkle, ara, ucret, hat, durak: i => DU[i], desen: i => PAT[i], an, otobusVar: () => oto.size > 0, HATLAR, KART, mesafe, veri: () => D };
 })();
 if (typeof module !== 'undefined') module.exports = Motor;

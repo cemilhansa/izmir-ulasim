@@ -53,8 +53,9 @@ async function otobus(ayar) {
 }
 async function rayli(ayar) {
   const D = await veri('sefer'), [mod, ad] = [ayar.durak[0], ayar.durak.slice(2)], ne = Date.now(), d = new Date(ne + 108e5), gunBas = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - 108e5;
-  let m = d.getUTCHours() * 60 + d.getUTCMinutes(), g = d.getUTCDay(), bas = gunBas; if (m < 180) { m += 1440; g = (g + 6) % 7; bas -= 864e5; }
-  const gun = g === 0 ? 2 : g === 6 ? 1 : 0, gelen = [], say = {};
+  let m = d.getUTCHours() * 60 + d.getUTCMinutes(), bas = gunBas; if (m < 180) { m += 1440; bas -= 864e5; }
+  const t0 = new Date(bas + 108e5), g = t0.getUTCDay(), tatil = ['01-01'].includes(t0.toISOString().slice(5, 10)); // tatilde pazar tarifesi
+  const gun = tatil || g === 0 ? 2 : g === 6 ? 1 : 0, gelen = [], say = {};
   if (!D.stops.some(s => s[3] === mod && kucult(s[0]) === kucult(ad))) throw new Error('durak yok');
   for (const [hat, ss, of, dep] of D.pat) { const i = ss.findIndex((s, k) => k < ss.length - 1 && D.stops[s][3] === mod && kucult(D.stops[s][0]) === kucult(ad)); if (i < 0) continue;
     for (const k of dep[gun]) { const v = k + of[i]; if (v >= m && v < m + 180) { const t = bas + v * 6e4; gelen.push({ hat, yon: D.stops[ss[ss.length - 1]][0], t, cik: t, alt: 'tarife' }); } } }

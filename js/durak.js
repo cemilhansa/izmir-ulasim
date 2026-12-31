@@ -10,7 +10,6 @@ function DurakEkrani({ iz: rayda, hatIz, $, esc, ekr, boya, sigdir, Motor, kucul
   let D, duraklar = [], sec = null, mod = '', acik = false, arac = new Map(), suz = null, yuru = oku('yuru', 5), sonCek = 0, sonIyi = 0, hata = false, son = 0, cizildi = 0, bekle = false, veri = false, ilkCerceve = false;
   let fav = oku('fav', null);
   const simdi = () => Date.now() / 1000;
-  const ist = t => { const d = new Date((t + 10800) * 1000); return d.getUTCHours() * 60 + d.getUTCMinutes() + (d.getUTCSeconds() + d.getUTCMilliseconds() / 1000) / 60; };
   const hh = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(Math.floor(m % 60)).padStart(2, '0');
   const renk = h => H[h]?.renk || RENK[[...String(h)].reduce((a, c) => a * 7 + c.charCodeAt(0), 0) % RENK.length];
 
@@ -47,8 +46,7 @@ function DurakEkrani({ iz: rayda, hatIz, $, esc, ekr, boya, sigdir, Motor, kucul
 
   /* tarife: raylı sistem ve vapur */
   function tarife(t) {
-    const d = new Date((t + 10800) * 1000); let g = d.getUTCDay(), m = ist(t); if (m < 180) { m += 1440; g = (g + 6) % 7; }
-    const gun = g === 0 ? 2 : g === 6 ? 1 : 0, l = [], ilk = [];
+    const [gun, m] = Motor.tarifeGunu(t), l = [], ilk = [];
     D.pat.forEach((p, pi) => { const i = p[1].indexOf(sec.i); if (i < 0 || i === p[1].length - 1) return;
       ilk.push(p[3][gun][0] + p[2][i]);
       for (const k of p[3][gun]) { const v = k + p[2][i]; if (v >= m - .2 && v < m + 75) l.push({ v, k, p, i, id: pi + '-' + k }); } });
